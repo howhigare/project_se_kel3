@@ -1,15 +1,25 @@
 using UnityEngine;
 
+public enum PoliceSignal
+{
+    StopAll,     // 1
+    AllowSouth,  // 2
+    AllowEast,   // 3
+    AllowWest,   // 4
+    AllowAll     // 5
+}
+
 public class TrafficSignalController : MonoBehaviour
 {
     [Header("Initial State")]
     [SerializeField] private bool startAllAllowed = true;
 
-    [Header("Controls")]
-    [SerializeField] private KeyCode stopAllKey = KeyCode.S;
-    [SerializeField] private KeyCode allowSouthKey = KeyCode.W;
-    [SerializeField] private KeyCode allowEastKey = KeyCode.A;
-    [SerializeField] private KeyCode allowWestKey = KeyCode.D;
+    [Header("Keyboard (sementara, nanti bisa diganti input gerakan)")]
+    [SerializeField] private KeyCode signal1Key = KeyCode.Alpha1; // StopAll
+    [SerializeField] private KeyCode signal2Key = KeyCode.Alpha2; // AllowSouth
+    [SerializeField] private KeyCode signal3Key = KeyCode.Alpha3; // AllowEast
+    [SerializeField] private KeyCode signal4Key = KeyCode.Alpha4; // AllowWest
+    [SerializeField] private KeyCode signal5Key = KeyCode.Alpha5; // AllowAll
 
     private bool southAllowed;
     private bool eastAllowed;
@@ -28,26 +38,37 @@ public class TrafficSignalController : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(stopAllKey))
-        {
-            southAllowed = false;
-            eastAllowed = false;
-            westAllowed = false;
-        }
+        if (Input.GetKeyDown(signal1Key)) ApplySignal(PoliceSignal.StopAll);
+        if (Input.GetKeyDown(signal2Key)) ApplySignal(PoliceSignal.AllowSouth);
+        if (Input.GetKeyDown(signal3Key)) ApplySignal(PoliceSignal.AllowEast);
+        if (Input.GetKeyDown(signal4Key)) ApplySignal(PoliceSignal.AllowWest);
+        if (Input.GetKeyDown(signal5Key)) ApplySignal(PoliceSignal.AllowAll);
+    }
 
-        if (Input.GetKeyDown(allowSouthKey))
+    // Dipanggil dari keyboard sekarang, nanti bisa dipanggil dari deteksi gerakan.
+    public void ApplySignal(PoliceSignal signal)
+    {
+        switch (signal)
         {
-            southAllowed = true;
-        }
-
-        if (Input.GetKeyDown(allowEastKey))
-        {
-            eastAllowed = true;
-        }
-
-        if (Input.GetKeyDown(allowWestKey))
-        {
-            westAllowed = true;
+            case PoliceSignal.StopAll:
+                southAllowed = false;
+                eastAllowed = false;
+                westAllowed = false;
+                break;
+            case PoliceSignal.AllowSouth:
+                southAllowed = true;
+                break;
+            case PoliceSignal.AllowEast:
+                eastAllowed = true;
+                break;
+            case PoliceSignal.AllowWest:
+                westAllowed = true;
+                break;
+            case PoliceSignal.AllowAll:
+                southAllowed = true;
+                eastAllowed = true;
+                westAllowed = true;
+                break;
         }
     }
 

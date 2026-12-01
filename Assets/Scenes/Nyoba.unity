@@ -5862,10 +5862,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   startAllAllowed: 1
-  stopAllKey: 115
-  allowSouthKey: 119
-  allowEastKey: 97
-  allowWestKey: 100
+  signal1Key: 49
+  signal2Key: 50
+  signal3Key: 51
+  signal4Key: 52
+  signal5Key: 53
 --- !u!1 &296268965
 GameObject:
   m_ObjectHideFlags: 0
@@ -22672,7 +22673,7 @@ Transform:
   m_GameObject: {fileID: 1366497628}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.92387956, z: -0.38268343, w: 0}
-  m_LocalPosition: {x: 0, y: 19, z: 12.61}
+  m_LocalPosition: {x: 0, y: 17.23, z: 13.65}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

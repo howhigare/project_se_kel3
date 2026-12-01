@@ -7,13 +7,15 @@ public class CarAgent : MonoBehaviour
     public static readonly List<CarAgent> ActiveCars = new List<CarAgent>();
 
     [Header("Movement")]
-    [SerializeField] private float turnSpeed = 360f;
-    [SerializeField] private float waypointReachDistance = 0.6f;
+    [SerializeField] private float turnSpeed = 120f;            // derajat/detik
+    [SerializeField] private float waypointReachDistance = 2.5f;
+    [SerializeField] private float acceleration = 6f;           // m/s^2
+    [SerializeField] private float deceleration = 10f;          // m/s^2 (juga dipakai hitung jarak pengereman)
+    [SerializeField] private float cornerSlowFactor = 0.45f;    // 0..1, makin kecil makin pelan di tikungan
 
     [Header("Zebra Cross & Queuing")]
     [SerializeField] private float stopMarginBeforeZebra = 0.6f;
     [SerializeField] private float minFollowGap = 2.0f;
-    [SerializeField] private float slowDownDistance = 6.0f;
     [SerializeField] private float laneCheckHalfWidth = 1.8f;
 
     private TrafficRoute route;
@@ -120,6 +122,7 @@ public class CarAgent : MonoBehaviour
             return;
         }
 
+        // Pindah waypoint lebih awal supaya belokan membulat
         Transform targetWp = route.waypoints[currentWaypointIndex];
         Vector3 toTarget = targetWp.position - transform.position;
         toTarget.y = 0f;
@@ -137,25 +140,48 @@ public class CarAgent : MonoBehaviour
             toTarget.y = 0f;
         }
 
+        if (toTarget.sqrMagnitude < 0.0001f)
+            return;
+
+        Vector3 desiredDir = toTarget.normalized;
+
+        // Sudut antara arah hadap mobil dan arah target
+        float angle = Vector3.Angle(transform.forward, desiredDir);
+
+        // Kecepatan yang diizinkan, dikurangi saat tikungan tajam
         float allowedSpeed = ComputeAllowedSpeed();
-        currentSpeed = Mathf.MoveTowards(currentSpeed, allowedSpeed, maxSpeed * 4f * Time.deltaTime);
+        float cornerFactor = Mathf.Lerp(1f, cornerSlowFactor, Mathf.Clamp01(angle / 60f));
+        allowedSpeed *= cornerFactor;
 
-        if (toTarget.sqrMagnitude > 0.0001f)
-        {
-            Vector3 moveDir = toTarget.normalized;
-            Quaternion targetRot = Quaternion.LookRotation(moveDir, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
+        // Akselerasi dan deselerasi dipisah
+        float rate = (allowedSpeed > currentSpeed) ? acceleration : deceleration;
+        currentSpeed = Mathf.MoveTowards(currentSpeed, allowedSpeed, rate * Time.deltaTime);
 
-            float step = Mathf.Min(currentSpeed * Time.deltaTime, toTarget.magnitude);
-            transform.position += moveDir * step;
-        }
+        // Makin cepat mobil, makin kecil kemampuan beloknya
+        float speedRatio = maxSpeed > 0f ? currentSpeed / maxSpeed : 0f;
+        float effectiveTurn = turnSpeed * Mathf.Lerp(1f, 0.6f, speedRatio);
+
+        Quaternion targetRot = Quaternion.LookRotation(desiredDir, Vector3.up);
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, effectiveTurn * Time.deltaTime);
+
+        // Gerak maju sesuai arah hadap mobil (bukan langsung ke waypoint)
+        transform.position += transform.forward * currentSpeed * Time.deltaTime;
+    }
+
+    // Kecepatan maksimum agar masih bisa berhenti dalam 'distance' meter
+    // dengan deselerasi yang sama. Hasilnya pengereman mulus dan presisi.
+    private float SpeedToStopWithin(float distance)
+    {
+        if (distance <= 0f)
+            return 0f;
+        return Mathf.Sqrt(2f * deceleration * distance);
     }
 
     private float ComputeAllowedSpeed()
     {
         float targetSpeed = maxSpeed;
 
-        // 1. Check Zebra Cross Stop Line
+        // 1. Garis stop zebra cross
         if (!hasPassedStopLine && route.stopPoint != null && signalController != null)
         {
             Vector3 toStop = route.stopPoint.position - transform.position;
@@ -169,19 +195,11 @@ public class CarAgent : MonoBehaviour
             else if (!signalController.IsDirectionAllowed(route.originDirection))
             {
                 float distBumperToStop = distCenterToStop - FrontExtent - stopMarginBeforeZebra;
-                if (distBumperToStop <= 0.05f)
-                {
-                    return 0f;
-                }
-                if (distBumperToStop < slowDownDistance)
-                {
-                    float factor = Mathf.Clamp01(distBumperToStop / slowDownDistance);
-                    targetSpeed = Mathf.Min(targetSpeed, maxSpeed * factor);
-                }
+                targetSpeed = Mathf.Min(targetSpeed, SpeedToStopWithin(distBumperToStop));
             }
         }
 
-        // 2. Check Car Ahead (Queuing & Collision Avoidance)
+        // 2. Mobil di depan (antrian & hindari tabrakan)
         Vector3 forwardXZ = transform.forward;
         forwardXZ.y = 0f;
         if (forwardXZ.sqrMagnitude > 0.0001f)
@@ -193,6 +211,10 @@ public class CarAgent : MonoBehaviour
         {
             CarAgent other = ActiveCars[i];
             if (other == null || other == this)
+                continue;
+
+            // Abaikan mobil dari arah berlawanan (lajur sebelah)
+            if (Vector3.Dot(forwardXZ, other.transform.forward) < -0.5f)
                 continue;
 
             Vector3 toOther = other.transform.position - transform.position;
@@ -207,15 +229,7 @@ public class CarAgent : MonoBehaviour
                 continue;
 
             float bumperGap = forwardDist - FrontExtent - other.BackExtent;
-            if (bumperGap <= minFollowGap)
-            {
-                return 0f;
-            }
-            if (bumperGap < slowDownDistance + minFollowGap)
-            {
-                float factor = Mathf.Clamp01((bumperGap - minFollowGap) / slowDownDistance);
-                targetSpeed = Mathf.Min(targetSpeed, maxSpeed * factor);
-            }
+            targetSpeed = Mathf.Min(targetSpeed, SpeedToStopWithin(bumperGap - minFollowGap));
         }
 
         return targetSpeed;
