@@ -35,6 +35,8 @@ Secara garis besar, proyek ini berfokus pada:
 - **MediaPipe** (Pengenalan isyarat & pose tubuh)
 - **Virtual Reality / XR** (Modul VR/XR Unity)
 
+- **NOTE:** Projek belum menggunakan **MediaPipe** sebagai controller. Demo saat ini masih menggunakan keyboard sebagai controller utama
+
 ---
 
 ## 🚀 Cara Membuka Proyek
