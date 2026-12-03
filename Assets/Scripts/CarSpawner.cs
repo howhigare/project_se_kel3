@@ -40,8 +40,22 @@ public class CarSpawner : MonoBehaviour
         }
     }
 
+    // Mobil hanya dimunculkan saat simulasi berjalan.
+    // Kalau tidak ada GameFlow di scene (misalnya scene uji), mobil tetap muncul seperti biasa.
+    private bool SimulasiAktif()
+    {
+        return GameFlow.Instance == null || GameFlow.Instance.SimulasiBerjalan;
+    }
+
     private IEnumerator CarLifecycleRoutine(GameObject prefab, int index)
     {
+        // Tunggu sampai pemain menekan Mulai
+        while (!SimulasiAktif())
+        {
+            yield return null;
+        }
+
+        // Jeda bergiliran dihitung sejak Mulai ditekan
         if (index > 0 && initialStaggerInterval > 0f)
         {
             yield return new WaitForSeconds(index * initialStaggerInterval);
@@ -51,6 +65,12 @@ public class CarSpawner : MonoBehaviour
 
         while (true)
         {
+            // Berhenti memunculkan mobil kalau simulasi dihentikan (pemain kembali ke pos)
+            while (!SimulasiAktif())
+            {
+                yield return null;
+            }
+
             if (currentRoute == null || !currentRoute.HasValidPath)
             {
                 yield break;
@@ -86,7 +106,7 @@ public class CarSpawner : MonoBehaviour
                 yield return null;
             }
 
-            // Wait 5 seconds after despawn before spawning at a different origin and route
+            // Wait after despawn before spawning at a different origin and route
             yield return new WaitForSeconds(respawnDelayAfterDespawn);
 
             currentRoute = PickNextRoute(currentRoute);

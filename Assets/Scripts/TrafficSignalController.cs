@@ -12,9 +12,10 @@ public enum PoliceSignal
 public class TrafficSignalController : MonoBehaviour
 {
     [Header("Initial State")]
-    [SerializeField] private bool startAllAllowed = true;
+    [Tooltip("Matikan supaya mobil berhenti sampai pemain memberi isyarat (kalau ragu, mobil berhenti)")]
+    [SerializeField] private bool startAllAllowed = false;
 
-    [Header("Keyboard (sementara, nanti bisa diganti input gerakan)")]
+    [Header("Keyboard (jalan lain, selain isyarat tangan)")]
     [SerializeField] private KeyCode signal1Key = KeyCode.Alpha1; // StopAll
     [SerializeField] private KeyCode signal2Key = KeyCode.Alpha2; // AllowSouth
     [SerializeField] private KeyCode signal3Key = KeyCode.Alpha3; // AllowEast
@@ -36,8 +37,18 @@ public class TrafficSignalController : MonoBehaviour
         westAllowed = startAllAllowed;
     }
 
+    // Isyarat hanya berlaku setelah pemain di tengah.
+    // Kalau tidak ada GameFlow di scene (misalnya scene uji), tombol tetap aktif.
+    private bool BolehIsyarat()
+    {
+        return GameFlow.Instance == null || GameFlow.Instance.BolehIsyarat;
+    }
+
     private void Update()
     {
+        if (!BolehIsyarat())
+            return;
+
         if (Input.GetKeyDown(signal1Key)) ApplySignal(PoliceSignal.StopAll);
         if (Input.GetKeyDown(signal2Key)) ApplySignal(PoliceSignal.AllowSouth);
         if (Input.GetKeyDown(signal3Key)) ApplySignal(PoliceSignal.AllowEast);
@@ -45,9 +56,12 @@ public class TrafficSignalController : MonoBehaviour
         if (Input.GetKeyDown(signal5Key)) ApplySignal(PoliceSignal.AllowAll);
     }
 
-    // Dipanggil dari keyboard sekarang, nanti bisa dipanggil dari deteksi gerakan.
+    // Dipanggil dari keyboard sekarang, nanti juga dari penerima isyarat (data dari Python).
     public void ApplySignal(PoliceSignal signal)
     {
+        if (!BolehIsyarat())
+            return;
+
         switch (signal)
         {
             case PoliceSignal.StopAll:
@@ -70,6 +84,8 @@ public class TrafficSignalController : MonoBehaviour
                 westAllowed = true;
                 break;
         }
+
+        Debug.Log($"[Signal] {signal} -> S:{southAllowed} E:{eastAllowed} W:{westAllowed}");
     }
 
     public bool IsDirectionAllowed(TrafficDirection direction)
