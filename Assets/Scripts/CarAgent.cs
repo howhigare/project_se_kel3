@@ -18,6 +18,23 @@ public class CarAgent : MonoBehaviour
     [SerializeField] private float minFollowGap = 2.0f;
     [SerializeField] private float laneCheckHalfWidth = 1.8f;
 
+    [Header("Antre di Persimpangan")]
+    [Tooltip("Jarak dari garis stop (meter) saat mobil mulai meminta izin masuk persimpangan. Harus lebih besar dari jarak pengereman")]
+    [SerializeField] private float jarakMintaIzin = 20f;
+
+    // ---- Izin persimpangan, dipakai bersama oleh semua mobil ----
+    // Di dalam persimpangan hanya boleh ada mobil dari SATU arah asal pada satu waktu.
+    private static int jumlahDiPersimpangan;
+    private static TrafficDirection arahDiPersimpangan;
+    private static readonly float[] terakhirMenunggu = new float[8];
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatic()
+    {
+        jumlahDiPersimpangan = 0;
+        for (int i = 0; i < terakhirMenunggu.Length; i++) terakhirMenunggu[i] = -999f;
+    }
+
     private TrafficRoute route;
     private TrafficSignalController signalController;
     private float maxSpeed = 12f;
@@ -26,6 +43,9 @@ public class CarAgent : MonoBehaviour
     private bool hasPassedStopLine;
     private Vector3 approachDirectionXZ;
     private Action<CarAgent> onDespawnCallback;
+
+    private bool punyaIzin;              // sudah dapat giliran masuk persimpangan
+    private bool sudahDiDalam;           // sudah pernah berada di dalam area persimpangan
 
     public float FrontExtent { get; private set; } = 2.0f;
     public float BackExtent { get; private set; } = 2.0f;
@@ -39,6 +59,7 @@ public class CarAgent : MonoBehaviour
     private void OnDisable()
     {
         ActiveCars.Remove(this);
+        LepasIzin();
     }
 
     public void Initialize(TrafficRoute assignedRoute, TrafficSignalController signal, float speed, Action<CarAgent> onDespawn)
@@ -50,6 +71,8 @@ public class CarAgent : MonoBehaviour
         onDespawnCallback = onDespawn;
         currentWaypointIndex = 1;
         hasPassedStopLine = false;
+        punyaIzin = false;
+        sudahDiDalam = false;
 
         CalculateCarExtents();
 
@@ -166,6 +189,8 @@ public class CarAgent : MonoBehaviour
 
         // Gerak maju sesuai arah hadap mobil (bukan langsung ke waypoint)
         transform.position += transform.forward * currentSpeed * Time.deltaTime;
+
+        CekKeluarPersimpangan();
     }
 
     // Kecepatan maksimum agar masih bisa berhenti dalam 'distance' meter
@@ -181,7 +206,7 @@ public class CarAgent : MonoBehaviour
     {
         float targetSpeed = maxSpeed;
 
-        // 1. Garis stop zebra cross
+        // 1. Garis stop zebra cross: harus dapat isyarat jalan DAN giliran masuk persimpangan
         if (!hasPassedStopLine && route.stopPoint != null && signalController != null)
         {
             Vector3 toStop = route.stopPoint.position - transform.position;
@@ -192,10 +217,25 @@ public class CarAgent : MonoBehaviour
             {
                 hasPassedStopLine = true;
             }
-            else if (!signalController.IsDirectionAllowed(route.originDirection))
+            else
             {
                 float distBumperToStop = distCenterToStop - FrontExtent - stopMarginBeforeZebra;
-                targetSpeed = Mathf.Min(targetSpeed, SpeedToStopWithin(distBumperToStop));
+                bool isyaratJalan = signalController.IsDirectionAllowed(route.originDirection);
+
+                if (!isyaratJalan)
+                {
+                    // Isyarat berubah jadi stop sebelum melewati garis: kembalikan giliran
+                    LepasIzin();
+                }
+                else if (!punyaIzin && distBumperToStop < jarakMintaIzin)
+                {
+                    punyaIzin = MintaIzin();
+                }
+
+                if (!isyaratJalan || !punyaIzin)
+                {
+                    targetSpeed = Mathf.Min(targetSpeed, SpeedToStopWithin(distBumperToStop));
+                }
             }
         }
 
@@ -235,9 +275,77 @@ public class CarAgent : MonoBehaviour
         return targetSpeed;
     }
 
+    // ---------- Giliran persimpangan ----------
+
+    private bool PersimpanganAktif =>
+        signalController != null && signalController.PusatPersimpangan != null;
+
+    private bool MintaIzin()
+    {
+        // Kalau pusat persimpangan belum diisi, fitur antre dimatikan (perilaku lama)
+        if (!PersimpanganAktif)
+            return true;
+
+        TrafficDirection asal = route.originDirection;
+
+        bool kosong = jumlahDiPersimpangan == 0;
+        bool searah = jumlahDiPersimpangan > 0 && arahDiPersimpangan == asal;
+
+        // Supaya adil: jangan ikut menyusul searah kalau ada arah lain yang sedang menunggu
+        if (searah && AdaArahLainMenunggu(asal))
+            searah = false;
+
+        if (kosong || searah)
+        {
+            arahDiPersimpangan = asal;
+            jumlahDiPersimpangan++;
+            return true;
+        }
+
+        terakhirMenunggu[(int)asal] = Time.time;
+        return false;
+    }
+
+    private static bool AdaArahLainMenunggu(TrafficDirection asal)
+    {
+        for (int i = 0; i < terakhirMenunggu.Length; i++)
+        {
+            if (i == (int)asal) continue;
+            if (Time.time - terakhirMenunggu[i] < 0.25f) return true;
+        }
+        return false;
+    }
+
+    private void LepasIzin()
+    {
+        if (!punyaIzin)
+            return;
+
+        punyaIzin = false;
+        if (PersimpanganAktif)
+            jumlahDiPersimpangan = Mathf.Max(0, jumlahDiPersimpangan - 1);
+    }
+
+    // Giliran dilepas setelah mobil masuk lalu keluar lagi dari area persimpangan
+    private void CekKeluarPersimpangan()
+    {
+        if (!punyaIzin || !hasPassedStopLine || !PersimpanganAktif)
+            return;
+
+        Vector3 d = transform.position - signalController.PusatPersimpangan.position;
+        d.y = 0f;
+        bool diDalam = d.magnitude < signalController.RadiusPersimpangan;
+
+        if (diDalam)
+            sudahDiDalam = true;
+        else if (sudahDiDalam)
+            LepasIzin();
+    }
+
     private void Despawn()
     {
         ActiveCars.Remove(this);
+        LepasIzin();
         onDespawnCallback?.Invoke(this);
         Destroy(gameObject);
     }

@@ -76,15 +76,15 @@ public class GameFlow : MonoBehaviour
     }
 
     // Bisa dipanggil dari OnClick tombol Mulai di panel
-    public void MulaiSimulasi()
+public void MulaiSimulasi()
+{
+    if (ModeSekarang == Mode.Atur && !sedangPindah)
     {
-        if (ModeSekarang == Mode.Atur && !sedangPindah)
-        {
-            SimulasiBerjalan = true;
-            Debug.Log("[GameFlow] Simulasi dimulai");
-        }
+        SimulasiBerjalan = true;
+        FindObjectOfType<TrafficSignalController>()?.ApplySignal(PoliceSignal.AllowAll);
+        Debug.Log("[GameFlow] Simulasi dimulai");
     }
-
+}
     IEnumerator Pindah(Mode tujuan)
     {
         sedangPindah = true;

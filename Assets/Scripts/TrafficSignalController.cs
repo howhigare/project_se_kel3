@@ -15,6 +15,12 @@ public class TrafficSignalController : MonoBehaviour
     [Tooltip("Matikan supaya mobil berhenti sampai pemain memberi isyarat (kalau ragu, mobil berhenti)")]
     [SerializeField] private bool startAllAllowed = false;
 
+    [Header("Persimpangan (supaya mobil dari arah berbeda tidak masuk bersamaan)")]
+    [Tooltip("GameObject kosong yang diletakkan tepat di tengah persimpangan")]
+    [SerializeField] private Transform pusatPersimpangan;
+    [Tooltip("Jari-jari area persimpangan (meter). Harus menutupi seluruh kotak persimpangan")]
+    [SerializeField] private float radiusPersimpangan = 10f;
+
     [Header("Keyboard (jalan lain, selain isyarat tangan)")]
     [SerializeField] private KeyCode signal1Key = KeyCode.Alpha1; // StopAll
     [SerializeField] private KeyCode signal2Key = KeyCode.Alpha2; // AllowSouth
@@ -29,6 +35,12 @@ public class TrafficSignalController : MonoBehaviour
     public bool SouthAllowed => southAllowed;
     public bool EastAllowed => eastAllowed;
     public bool WestAllowed => westAllowed;
+
+    public Transform PusatPersimpangan => pusatPersimpangan;
+    public float RadiusPersimpangan => radiusPersimpangan;
+
+    // Dipanggil setiap kali isyarat diterapkan (dipakai PolantasAnimasi untuk memutar pose)
+    public event System.Action<PoliceSignal> SignalApplied;
 
     private void Awake()
     {
@@ -57,6 +69,7 @@ public class TrafficSignalController : MonoBehaviour
     }
 
     // Dipanggil dari keyboard sekarang, nanti juga dari penerima isyarat (data dari Python).
+    // Setiap isyarat MENGGANTI keadaan sebelumnya (tidak menumpuk).
     public void ApplySignal(PoliceSignal signal)
     {
         if (!BolehIsyarat())
@@ -64,42 +77,39 @@ public class TrafficSignalController : MonoBehaviour
 
         switch (signal)
         {
-            case PoliceSignal.StopAll:
-                southAllowed = false;
-                eastAllowed = false;
-                westAllowed = false;
-                break;
-            case PoliceSignal.AllowSouth:
-                southAllowed = true;
-                break;
-            case PoliceSignal.AllowEast:
-                eastAllowed = true;
-                break;
-            case PoliceSignal.AllowWest:
-                westAllowed = true;
-                break;
-            case PoliceSignal.AllowAll:
-                southAllowed = true;
-                eastAllowed = true;
-                westAllowed = true;
-                break;
+            case PoliceSignal.StopAll:    SetArah(false, false, false); break;
+            case PoliceSignal.AllowSouth: SetArah(true,  false, false); break;
+            case PoliceSignal.AllowEast:  SetArah(false, true,  false); break;
+            case PoliceSignal.AllowWest:  SetArah(false, false, true);  break;
+            case PoliceSignal.AllowAll:   SetArah(true,  true,  true);  break;
         }
 
         Debug.Log($"[Signal] {signal} -> S:{southAllowed} E:{eastAllowed} W:{westAllowed}");
+        SignalApplied?.Invoke(signal);
+    }
+
+    private void SetArah(bool south, bool east, bool west)
+    {
+        southAllowed = south;
+        eastAllowed = east;
+        westAllowed = west;
     }
 
     public bool IsDirectionAllowed(TrafficDirection direction)
     {
         switch (direction)
         {
-            case TrafficDirection.South:
-                return southAllowed;
-            case TrafficDirection.East:
-                return eastAllowed;
-            case TrafficDirection.West:
-                return westAllowed;
-            default:
-                return true;
+            case TrafficDirection.South: return southAllowed;
+            case TrafficDirection.East:  return eastAllowed;
+            case TrafficDirection.West:  return westAllowed;
+            default: return true;
         }
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (pusatPersimpangan == null) return;
+        Gizmos.color = new Color(1f, 0.5f, 0f, 0.8f);
+        Gizmos.DrawWireSphere(pusatPersimpangan.position, radiusPersimpangan);
     }
 }

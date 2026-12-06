@@ -44,7 +44,7 @@ public sealed class TrafficStationPanel : MonoBehaviour
         AddButton("2   Buka selatan", PoliceSignal.AllowSouth, -165, 8, 310);
         AddButton("3   Buka timur", PoliceSignal.AllowEast, 165, 8, 310);
         AddButton("4   Buka barat", PoliceSignal.AllowWest, -165, -72, 310);
-        AddButton("5   Buka semua", PoliceSignal.AllowAll, 165, -72, 310);
+        AddButton("5   Buka timur + barat", PoliceSignal.AllowAll, 165, -72, 310);
         tracking = Label(surface, "Gestur belum terhubung · kontrol manual tersedia",
             0, -135, 670, 36, 22);
     }
