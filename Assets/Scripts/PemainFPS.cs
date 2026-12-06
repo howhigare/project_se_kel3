@@ -28,10 +28,15 @@ public class PemainFPS : MonoBehaviour
     float pitch;        // sudut menunduk/mendongak kamera
     float kecepatanY;   // kecepatan jatuh
 
-    void Awake()
-    {
-        cc = GetComponent<CharacterController>();
-    }
+void Awake()
+{
+    cc = GetComponent<CharacterController>();
+
+    // Ukuran kapsul diatur dari kode supaya pas dengan telapak kaki
+    cc.height = 1.8f;
+    cc.radius = 0.3f;
+    cc.center = new Vector3(0f, 0.9f, 0f);
+}
 
     void Update()
     {
