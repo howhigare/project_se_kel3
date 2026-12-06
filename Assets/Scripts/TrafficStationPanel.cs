@@ -1,4 +1,3 @@
-using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -14,10 +13,6 @@ public sealed class TrafficStationPanel : MonoBehaviour
     private Font font;
     private Text lanes;
     private Text tracking;
-    private Text metrics;
-    private ProfilerRecorder triangles;
-    private float elapsed;
-    private int frames;
 
     private void Start()
     {
@@ -52,19 +47,6 @@ public sealed class TrafficStationPanel : MonoBehaviour
         AddButton("5   Buka semua", PoliceSignal.AllowAll, 165, -72, 310);
         tracking = Label(surface, "Gestur belum terhubung · kontrol manual tersedia",
             0, -135, 670, 36, 22);
-        Label(surface, "F3   Tampilkan/sembunyikan kinerja", 0, -173, 670, 36, 22);
-        metrics = Label(surface, "", 0, -225, 670, 65, 24, true);
-        metrics.gameObject.SetActive(false);
-    }
-
-    private void OnEnable()
-    {
-        triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
-    }
-
-    private void OnDisable()
-    {
-        triangles.Dispose();
     }
 
     private void Update()
@@ -78,27 +60,6 @@ public sealed class TrafficStationPanel : MonoBehaviour
         {
             lanes.text = "Pengatur lalu lintas belum terpasang";
         }
-
-        if (Input.GetKeyDown(KeyCode.F3))
-        {
-            metrics.gameObject.SetActive(!metrics.gameObject.activeSelf);
-            elapsed = 0;
-            frames = 0;
-            metrics.text = "Mengukur kinerja…";
-        }
-
-        if (!metrics.gameObject.activeSelf) return;
-        elapsed += Time.unscaledDeltaTime;
-        frames++;
-        if (elapsed < 0.5f) return;
-
-        string triangleCount = triangles.Valid && triangles.Count > 0
-            ? $"{triangles.LastValue:N0}"
-            : "tidak tersedia";
-        metrics.text = $"Waktu per bingkai: {elapsed * 1000f / frames:F1} ms\n" +
-            $"Segitiga dirender: {triangleCount} · Anggaran: 180.000";
-        elapsed = 0;
-        frames = 0;
     }
 
     // Panggil dari penerima data Unity pada thread utama, dengan skor 0–1 dari pelacak.
