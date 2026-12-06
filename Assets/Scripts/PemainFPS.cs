@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Gerak orang pertama: WASD untuk jalan, mouse untuk menoleh.
-
+// Fisika (CharacterController) hanya aktif saat bisa berjalan (mode Jelajah).
+// Di tengah (mode Atur) karakter diletakkan persis di TitikTengah tanpa fisika.
 [RequireComponent(typeof(CharacterController))]
 public class PemainFPS : MonoBehaviour
 {
@@ -21,22 +22,21 @@ public class PemainFPS : MonoBehaviour
     [HideInInspector] public bool bolehJalan = true;
     [HideInInspector] public bool bolehMenoleh = true;
 
-
     bool modeKursorKunci = true;
 
     CharacterController cc;
     float pitch;        // sudut menunduk/mendongak kamera
     float kecepatanY;   // kecepatan jatuh
 
-void Awake()
-{
-    cc = GetComponent<CharacterController>();
+    void Awake()
+    {
+        cc = GetComponent<CharacterController>();
 
-    // Ukuran kapsul diatur dari kode supaya pas dengan telapak kaki
-    cc.height = 1.8f;
-    cc.radius = 0.3f;
-    cc.center = new Vector3(0f, 0.9f, 0f);
-}
+        // Ukuran kapsul diatur dari kode supaya pas dengan telapak kaki
+        cc.height = 1.8f;
+        cc.radius = 0.3f;
+        cc.center = new Vector3(0f, 0.9f, 0f);
+    }
 
     void Update()
     {
@@ -62,6 +62,13 @@ void Awake()
         KunciKursor(kunci);
     }
 
+    // Dipanggil GameFlow: fisika hanya aktif saat bisa berjalan
+    public void AturFisika(bool aktif)
+    {
+        cc.enabled = aktif;
+        kecepatanY = 0f;
+    }
+
     void Menoleh()
     {
         float mx = Input.GetAxis("Mouse X") * sensitivitasMouse;
@@ -74,6 +81,9 @@ void Awake()
 
     void Gerak()
     {
+        // Di tengah fisika dimatikan: karakter diam di TitikTengah, tanpa gravitasi
+        if (!cc.enabled) return;
+
         Vector3 gerak = Vector3.zero;
 
         if (bolehJalan)
@@ -87,7 +97,7 @@ void Awake()
             gerak = (transform.right * x + transform.forward * z).normalized * kecepatanJalan;
         }
 
-        // Gravitasi tetap jalan di semua mode supaya karakter menapak di tanah
+        // Gravitasi supaya karakter menapak di tanah saat berjalan
         if (cc.isGrounded && kecepatanY < 0f) kecepatanY = -2f;
         kecepatanY += gravitasi * Time.deltaTime;
         gerak.y = kecepatanY;

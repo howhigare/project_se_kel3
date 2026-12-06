@@ -110,6 +110,9 @@ public class GameFlow : MonoBehaviour
         pemain.bolehJalan = !atur;
         pemain.bolehMenoleh = !pakaiKameraTengah;
 
+        // Fisika hanya aktif di pos (berjalan). Di tengah karakter diam persis di TitikTengah.
+        pemain.AturFisika(!atur);
+
         // Di pos kursor dikunci (orang pertama), di tengah kursor muncul untuk klik tombol panel
         pemain.AturModeKursor(!atur);
 
