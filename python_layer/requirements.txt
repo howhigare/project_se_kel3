@@ -1,0 +1,6 @@
+# Lapis isyarat (pose.py) - Python 3.10 sampai 3.12
+# pose.py mendukung MediaPipe API lama (0.10.x dengan mp.solutions)
+# dan API baru (HandLandmarker, dipakai di 0.10.30+ dan 1.x).
+# mediapipe sudah membawa opencv-contrib-python dan numpy sebagai dependensinya.
+# Jangan tambahkan opencv-python terpisah: dua paket OpenCV yang terpasang bersamaan saling bentrok.
+mediapipe>=0.10.14,<1.3

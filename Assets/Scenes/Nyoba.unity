@@ -1613,6 +1613,60 @@ Transform:
   - {fileID: 1450810788}
   m_Father: {fileID: 735931461}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &88006411
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 88006413}
+  - component: {fileID: 88006412}
+  m_Layer: 0
+  m_Name: PenerimaIsyarat
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &88006412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 88006411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17ba7d246eb902147b402472119f5585, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  port: 5065
+  terimaDariJaringan: 0
+  batasPutus: 1
+  signalController: {fileID: 291342633}
+  ambangBertindak: 0.65
+  jedaMinimum: 0.5
+  stopSemuaSaatTerputus: 1
+  petaIsyarat: 0000000001000000020000000300000004000000
+  tampilkanStatus: 1
+  tombolStatus: 282
+--- !u!4 &88006413
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 88006411}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.45341536, y: 1.7196231, z: -0.59726566}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &92078312
 GameObject:
   m_ObjectHideFlags: 0
@@ -36084,3 +36138,4 @@ SceneRoots:
   - {fileID: 635452309}
   - {fileID: 651750015}
   - {fileID: 709432313}
+  - {fileID: 88006413}

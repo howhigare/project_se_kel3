@@ -10,3 +10,6 @@
 .vscode/
 *.csproj
 *.sln
+
+python_layer/.venv/
+python_layer/*.task
