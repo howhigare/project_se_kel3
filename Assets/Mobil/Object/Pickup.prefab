@@ -260,6 +260,7 @@ GameObject:
   - component: {fileID: 5528761897123116364}
   - component: {fileID: 6611468026241199600}
   - component: {fileID: 1661520444037167410}
+  - component: {fileID: 7528234129136743729}
   m_Layer: 0
   m_Name: Pickup
   m_TagString: Untagged
@@ -337,6 +338,33 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!205 &7528234129136743729
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6693276161826829400}
+  serializedVersion: 2
+  m_LocalReferencePoint: {x: -0.000000834465, y: 0.9968128, z: -0.16744733}
+  m_Size: 4.398433
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.24791183
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 1661520444037167410}
+    - renderer: {fileID: 546322335831343968}
+    - renderer: {fileID: 2599100256883933048}
+    - renderer: {fileID: 1425345202617033123}
+    - renderer: {fileID: 8720130611418467833}
+  - screenRelativeHeight: 0.09879541
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 1661520444037167410}
+  m_Enabled: 1
 --- !u!1 &7153500737819545140
 GameObject:
   m_ObjectHideFlags: 0
