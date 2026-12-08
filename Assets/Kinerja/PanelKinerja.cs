@@ -1,12 +1,15 @@
 // =============================================================================
 // PanelKinerja.cs - Kelompok 3, Komponen 4.5 Pengukuran dan Anggaran
-// Menampilkan waktu per bingkai (ms) dan jumlah segitiga adegan,
+// Menampilkan waktu per bingkai (ms), jumlah segitiga yang digambar, dan efek LOD,
 // dibandingkan dengan anggaran kelompok (180.000 segitiga, 90 Hz).
 //
-// F1 : tampilkan / sembunyikan panel
+// F3 : tampilkan / sembunyikan panel
 // F2 : catat titik ukur ke Console (untuk tabel sebelum-sesudah)
+// Panel dibuat otomatis saat Play di scene Nyoba, jadi scene tidak perlu diubah.
 // =============================================================================
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Unity.Profiling;
 
 public class PanelKinerja : MonoBehaviour
@@ -20,26 +23,44 @@ public class PanelKinerja : MonoBehaviour
     public bool hitungDuaMata = false;
 
     [Header("Kontrol")]
-    public KeyCode tombolPanel = KeyCode.F1;
+    public KeyCode tombolPanel = KeyCode.F3;
     public KeyCode tombolTitikUkur = KeyCode.F2;
     public bool tampilkanPanel = true;
-    [Tooltip("Label yang ikut dicetak saat F2, misal: Sebelum - tanpa static")]
-    public string labelTitikUkur = "Sebelum optimasi";
+    [Tooltip("Label yang ikut dicetak saat F2, misal: Sebelum LOD / Sesudah LOD")]
+    public string labelTitikUkur = "Sebelum LOD";
+
+    [Header("Tampilan")]
+    public float posisiY = 140f; // di bawah panel Status jalur
 
     [Header("Penghitungan")]
-    [Range(0.25f, 5f)] public float jedaHitungSegitiga = 1f;
+    [Range(0.25f, 5f)] public float jedaHitungSegitiga = 0.5f;
 
-    // --- nilai yang boleh dibaca script lain (mis. panel Antarmuka) ---
+    // --- nilai yang boleh dibaca script lain ---
     public float FrameTimeMs { get; private set; }
-    public int JumlahSegitiga { get; private set; }
+    public int JumlahSegitiga { get; private set; }   // yang benar-benar digambar (sudah kena LOD)
+    public int SegitigaTanpaLod { get; private set; } // seandainya semua objek ber-LOD pakai LOD0
+    public int JumlahGrupLod { get; private set; }
+    public int JumlahGrupCulled { get; private set; }
     public int BebanSegitiga => hitungDuaMata ? JumlahSegitiga * 2 : JumlahSegitiga;
     public float PersenAnggaran => anggaranSegitiga > 0 ? (float)BebanSegitiga / anggaranSegitiga : 0f;
     public float AnggaranMs => 1000f / targetFps;
+    public float PersenHemat => SegitigaTanpaLod > 0 ? 1f - (float)JumlahSegitiga / SegitigaTanpaLod : 0f;
 
     int _jumlahMesh;
     float _akumulasi, _waktuHitungBerikut;
     int _hitunganFrame;
     ProfilerRecorder _batches, _setPass;
+    readonly HashSet<Renderer> _rendererLod = new HashSet<Renderer>();
+    Texture2D _latar;
+
+    // Panel dibuat otomatis saat Play di scene Nyoba (tidak perlu ditaruh di Hierarchy)
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void BuatOtomatis()
+    {
+        if (SceneManager.GetActiveScene().name != "Nyoba") return;
+        if (FindObjectOfType<PanelKinerja>() != null) return;
+        new GameObject("PanelKinerja (otomatis)").AddComponent<PanelKinerja>();
+    }
 
     void Awake() => Instance = this;
 
@@ -79,33 +100,110 @@ public class PanelKinerja : MonoBehaviour
     public void HitungSegitiga()
     {
         _waktuHitungBerikut = Time.unscaledTime + jedaHitungSegitiga;
-        long total = 0;
-        int mesh = 0;
+        long digambar = 0, tanpaLod = 0;
+        int mesh = 0, grupAktif = 0, culled = 0;
+        _rendererLod.Clear();
+        Camera cam = KameraAktif();
 
-        foreach (var mf in FindObjectsOfType<MeshFilter>())
+        // 1) Objek yang punya LOD Group: hitung hanya tingkat yang sedang aktif
+        foreach (var g in FindObjectsOfType<LODGroup>())
         {
-            var m = mf.sharedMesh;
-            var r = mf.GetComponent<MeshRenderer>();
-            if (m == null || r == null || !r.enabled) continue;
+            if (!g.enabled) continue;
+            LOD[] lods = g.GetLODs();
+            if (lods.Length == 0) continue;
+            grupAktif++;
 
-            // Objek yang ikut static batching memakai satu mesh gabungan;
-            // hitung hanya sub-mesh miliknya agar tidak terhitung berulang.
-            int awal = r.isPartOfStaticBatch ? r.subMeshStartIndex : 0;
-            int banyak = r.isPartOfStaticBatch ? r.sharedMaterials.Length : m.subMeshCount;
-            total += HitungSubMesh(m, awal, banyak);
+            foreach (var lod in lods)
+                foreach (var r in lod.renderers)
+                    if (r != null) _rendererLod.Add(r);
+
+            tanpaLod += HitungRenderer(lods[0].renderers, ref mesh, false);
+
+            int tingkat = TingkatAktif(g, lods, cam);
+            if (tingkat < 0) culled++; // terlalu jauh, tidak digambar
+            else digambar += HitungRenderer(lods[tingkat].renderers, ref mesh, true);
+        }
+
+        // 2) Objek biasa (tanpa LOD Group)
+        foreach (var r in FindObjectsOfType<Renderer>())
+        {
+            if (_rendererLod.Contains(r)) continue;
+            long t = SegitigaDari(r);
+            if (t <= 0) continue;
+            digambar += t;
+            tanpaLod += t;
             mesh++;
         }
 
-        foreach (var sr in FindObjectsOfType<SkinnedMeshRenderer>())
-        {
-            var m = sr.sharedMesh;
-            if (m == null || !sr.enabled) continue;
-            total += HitungSubMesh(m, 0, m.subMeshCount);
-            mesh++;
-        }
-
-        JumlahSegitiga = (int)total;
+        JumlahSegitiga = (int)digambar;
+        SegitigaTanpaLod = (int)tanpaLod;
+        JumlahGrupLod = grupAktif;
+        JumlahGrupCulled = culled;
         _jumlahMesh = mesh;
+    }
+
+    static long HitungRenderer(Renderer[] rs, ref int mesh, bool tambahMesh)
+    {
+        long total = 0;
+        foreach (var r in rs)
+        {
+            long t = SegitigaDari(r);
+            if (t <= 0) continue;
+            total += t;
+            if (tambahMesh) mesh++;
+        }
+        return total;
+    }
+
+    static long SegitigaDari(Renderer r)
+    {
+        if (r == null || !r.enabled || !r.gameObject.activeInHierarchy) return 0;
+
+        if (r is SkinnedMeshRenderer sr)
+            return sr.sharedMesh != null ? HitungSubMesh(sr.sharedMesh, 0, sr.sharedMesh.subMeshCount) : 0;
+
+        if (r is MeshRenderer mr)
+        {
+            var mf = mr.GetComponent<MeshFilter>();
+            var m = mf != null ? mf.sharedMesh : null;
+            if (m == null) return 0;
+            // Objek static batching memakai satu mesh gabungan; hitung sub-mesh miliknya saja
+            int awal = mr.isPartOfStaticBatch ? mr.subMeshStartIndex : 0;
+            int banyak = mr.isPartOfStaticBatch ? mr.sharedMaterials.Length : m.subMeshCount;
+            return HitungSubMesh(m, awal, banyak);
+        }
+        return 0;
+    }
+
+    // Ambil kamera yang sedang aktif (FPS di pos, KameraAtas di tengah)
+    static Camera KameraAktif()
+    {
+        if (Camera.main != null) return Camera.main;
+        Camera terpilih = null;
+        foreach (var k in Camera.allCameras)
+            if (terpilih == null || k.depth > terpilih.depth) terpilih = k;
+        return terpilih;
+    }
+
+    // Menentukan tingkat LOD yang aktif dari ukuran objek di layar (meniru cara Unity)
+    static int TingkatAktif(LODGroup g, LOD[] lods, Camera cam)
+    {
+        if (cam == null) return 0;
+        Transform t = g.transform;
+        Vector3 s = t.lossyScale;
+        float skala = Mathf.Max(Mathf.Abs(s.x), Mathf.Max(Mathf.Abs(s.y), Mathf.Abs(s.z)));
+        float ukuran = g.size * skala;
+        float jarak = Mathf.Max(0.001f,
+            Vector3.Distance(cam.transform.position, t.TransformPoint(g.localReferencePoint)));
+
+        float tinggiRelatif = cam.orthographic
+            ? ukuran / (2f * cam.orthographicSize)
+            : ukuran / (2f * jarak * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad));
+        tinggiRelatif *= QualitySettings.lodBias;
+
+        for (int i = 0; i < lods.Length; i++)
+            if (tinggiRelatif >= lods[i].screenRelativeTransitionHeight) return i;
+        return -1; // culled
     }
 
     static long HitungSubMesh(Mesh m, int awal, int banyak)
@@ -122,7 +220,9 @@ public class PanelKinerja : MonoBehaviour
     void CatatTitikUkur()
     {
         Debug.Log($"[TITIK UKUR] {labelTitikUkur} | frame {FrameTimeMs:F2} ms | " +
-                  $"segitiga {JumlahSegitiga:N0} ({PersenAnggaran:P1} anggaran) | " +
+                  $"segitiga digambar {JumlahSegitiga:N0} ({PersenAnggaran:P1} anggaran) | " +
+                  $"tanpa LOD {SegitigaTanpaLod:N0} | hemat {PersenHemat:P1} | " +
+                  $"grup LOD {JumlahGrupLod} (culled {JumlahGrupCulled}) | " +
                   $"batches {TeksBatches} | setpass {TeksSetPass}");
     }
 
@@ -138,16 +238,25 @@ public class PanelKinerja : MonoBehaviour
         float fps = FrameTimeMs > 0.01f ? 1000f / FrameTimeMs : 0f;
 
         string teks =
-            "<color=#7A6BD8><b>PANEL KINERJA - KELOMPOK 3</b></color>\n\n" +
+            "<b>PANEL KINERJA - KELOMPOK 3</b>\n\n" +
             $"Waktu per bingkai : <color={warnaMs}><b>{FrameTimeMs:F2} ms</b></color>" +
             $"  (anggaran {AnggaranMs:F2} ms @ {targetFps:F0} Hz)\n" +
             $"Laju              : {fps:F0} FPS\n" +
-            $"Segitiga adegan   : <b>{JumlahSegitiga:N0}</b> dari {_jumlahMesh} mesh\n" +
+            $"Segitiga digambar : <b>{JumlahSegitiga:N0}</b> dari {_jumlahMesh} mesh\n" +
+            $"Tanpa LOD (LOD0)  : {SegitigaTanpaLod:N0}  ->  hemat {PersenHemat:P1}\n" +
+            $"Grup LOD          : {JumlahGrupLod} (culled {JumlahGrupCulled})\n" +
             (hitungDuaMata ? $"Beban VR (x2)     : {BebanSegitiga:N0}\n" : "") +
             $"Anggaran segitiga : {anggaranSegitiga:N0}  ->  " +
             $"<color={warnaTri}>{p:P1} ({status})</color>\n" +
             $"Batches / SetPass : {TeksBatches} / {TeksSetPass}\n\n" +
-            "<size=11>F1 sembunyikan panel  ·  F2 catat titik ukur</size>";
+            "<size=11>F3 sembunyikan panel  ·  F2 catat titik ukur</size>";
+
+        if (_latar == null)
+        {
+            _latar = new Texture2D(1, 1);
+            _latar.SetPixel(0, 0, new Color32(122, 107, 216, 230)); // ungu seperti panel Sayyid
+            _latar.Apply();
+        }
 
         var gaya = new GUIStyle(GUI.skin.box)
         {
@@ -156,6 +265,10 @@ public class PanelKinerja : MonoBehaviour
             richText = true,
             padding = new RectOffset(10, 10, 8, 8)
         };
-        GUI.Box(new Rect(10, 10, 470, hitungDuaMata ? 190 : 172), teks, gaya);
+        gaya.normal.background = _latar;
+        gaya.normal.textColor = Color.white;
+
+        float lebar = 470f, tinggi = hitungDuaMata ? 232f : 215f;
+        GUI.Box(new Rect(Screen.width - lebar - 10f, posisiY, lebar, tinggi), teks, gaya);
     }
 }
