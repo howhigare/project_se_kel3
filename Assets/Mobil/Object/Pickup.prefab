@@ -261,6 +261,10 @@ GameObject:
   - component: {fileID: 6611468026241199600}
   - component: {fileID: 1661520444037167410}
   - component: {fileID: 7528234129136743729}
+  - component: {fileID: 6790605715741422484}
+  - component: {fileID: 9117354871509522516}
+  - component: {fileID: 1266766055239903537}
+  - component: {fileID: 4905651448965305070}
   m_Layer: 0
   m_Name: Pickup
   m_TagString: Untagged
@@ -448,3 +452,96 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!54 &6790605715741422484
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6693276161826829400}
+  serializedVersion: 4
+  m_Mass: 1800
+  m_Drag: 0.1
+  m_AngularDrag: 0.5
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 0
+  m_Interpolate: 1
+  m_Constraints: 112
+  m_CollisionDetection: 3
+--- !u!65 &9117354871509522516
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6693276161826829400}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.9, y: 1.6, z: 4.8}
+  m_Center: {x: 0, y: 0.75, z: 0}
+--- !u!114 &1266766055239903537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6693276161826829400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95f288871a983a74fa7f776977e5a2bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  turnSpeed: 120
+  waypointReachDistance: 2.5
+  acceleration: 8
+  deceleration: 14
+  cornerSlowFactor: 0.45
+  stopMarginBeforeZebra: 0.6
+  minFollowGap: 2
+  laneCheckHalfWidth: 1.8
+  commitPastStopFraction: 0.55
+  crashRelativeSpeed: 2.2
+  crashImpulseScale: 1.15
+  speedJitter: 1.5
+--- !u!114 &4905651448965305070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6693276161826829400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55e821d0f37b72c4e8db9dd65400d2e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  sparksPrefab: {fileID: 0}
+  smokePrefab: {fileID: 0}
+  skidTrails: []
+  despawnDelay: 8
+  minimumImpactForEffects: 2
+  enableHazardBlink: 1
+  hazardRenderers: []
+  hazardColor: {r: 1, g: 0.35, b: 0.02, a: 1}
+  blinkRate: 3
