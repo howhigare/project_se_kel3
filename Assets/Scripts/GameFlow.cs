@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -6,6 +7,8 @@ using UnityEngine.Rendering;
 // - Mode Jelajah: di dekat pos, jalan WASD, isyarat mati, mobil belum muncul.
 // - Mode Atur   : di tengah persimpangan, tidak bisa jalan, isyarat aktif.
 //                 Mobil baru muncul setelah pemain menekan Mulai (Enter / tombol panel).
+//                 Sesi berakhir saat waktu habis atau pemain menekan Selesai (F),
+//                 lalu ringkasan ditampilkan. Enter lagi = ulangi sesi.
 // Pasang di GameObject kosong bernama "GameManager".
 public class GameFlow : MonoBehaviour
 {
@@ -20,6 +23,20 @@ public class GameFlow : MonoBehaviour
     // Dicek oleh CarSpawner
     public bool SimulasiBerjalan { get; private set; }
 
+    // true setelah sesi selesai dan ringkasan sedang ditampilkan
+    public bool SesiSelesai { get; private set; }
+
+    // Sisa waktu sesi dalam detik (tak terbatas kalau durasiSesi = 0)
+    public float SisaWaktu { get; private set; }
+    public bool PakaiBatasWaktu => durasiSesi > 0f;
+
+    // Diisi kalau sesi berakhir karena gagal (misalnya terlalu banyak tabrakan), kosong kalau selesai normal
+    public string AlasanSelesai { get; private set; } = "";
+
+    // Event untuk skrip lain (misalnya SkorSimulasi dan panel)
+    public event Action SimulasiDimulai;
+    public event Action<bool> SimulasiBerakhir;   // true = tampilkan ringkasan
+
     [Header("Referensi")]
     public PemainFPS pemain;
     public Transform titikPos;          // posisi awal di dekat pos polisi
@@ -32,12 +49,20 @@ public class GameFlow : MonoBehaviour
 
     [Header("Kontrol")]
     public KeyCode tombolTeleport = KeyCode.T;
-    public KeyCode tombolKembali = KeyCode.Y;       // untuk uji, boleh dihapus nanti
-    public KeyCode tombolMulai = KeyCode.Return;    // Enter
+    public KeyCode tombolKembali = KeyCode.Y;
+    public KeyCode tombolMulai = KeyCode.Return;    // Enter (juga untuk mengulang sesi)
+    public KeyCode tombolSelesai = KeyCode.F;       // Finish
     public float durasiFade = 0.25f;
+
+    [Header("Sesi")]
+    [Tooltip("Lama satu sesi dalam detik. Isi 0 kalau tidak mau ada batas waktu.")]
+    public float durasiSesi = 180f;
+    [Tooltip("Detik ringkasan ditampilkan sebelum pemain dikembalikan ke pos saat sesi gagal")]
+    public float jedaSebelumKembali = 3f;
 
     bool sedangPindah;
     SkinnedMeshRenderer[] badan;
+    TrafficSignalController sinyal;
 
     void Awake()
     {
@@ -47,6 +72,7 @@ public class GameFlow : MonoBehaviour
 
     void Start()
     {
+        sinyal = FindObjectOfType<TrafficSignalController>();
         if (titikPos != null) pemain.PindahKe(titikPos);
         if (layarFade != null) layarFade.alpha = 0f;
         TerapkanMode(Mode.Jelajah);
@@ -54,6 +80,17 @@ public class GameFlow : MonoBehaviour
 
     void Update()
     {
+        // Hitung mundur sesi
+        if (SimulasiBerjalan && PakaiBatasWaktu)
+        {
+            SisaWaktu -= Time.deltaTime;
+            if (SisaWaktu <= 0f)
+            {
+                SisaWaktu = 0f;
+                SelesaiSimulasi();
+            }
+        }
+
         if (sedangPindah) return;
 
         if (ModeSekarang == Mode.Jelajah && Input.GetKeyDown(tombolTeleport))
@@ -62,8 +99,10 @@ public class GameFlow : MonoBehaviour
         }
         else if (ModeSekarang == Mode.Atur)
         {
-            if (!SimulasiBerjalan && Input.GetKeyDown(tombolMulai))
+            if (!SimulasiBerjalan && (Input.GetKeyDown(tombolMulai) || Input.GetKeyDown(KeyCode.KeypadEnter)))
                 MulaiSimulasi();
+            else if (SimulasiBerjalan && Input.GetKeyDown(tombolSelesai))
+                SelesaiSimulasi();
             else if (Input.GetKeyDown(tombolKembali))
                 StartCoroutine(Pindah(Mode.Jelajah));
         }
@@ -75,16 +114,70 @@ public class GameFlow : MonoBehaviour
         if (!sedangPindah && ModeSekarang == Mode.Jelajah) StartCoroutine(Pindah(Mode.Atur));
     }
 
-    // Bisa dipanggil dari OnClick tombol Mulai di panel
-public void MulaiSimulasi()
-{
-    if (ModeSekarang == Mode.Atur && !sedangPindah)
+    // Bisa dipanggil dari OnClick tombol Mulai di panel. Juga dipakai untuk mengulang sesi.
+    public void MulaiSimulasi()
     {
+        if (ModeSekarang != Mode.Atur || sedangPindah || SimulasiBerjalan) return;
+
+        Time.timeScale = 1f;
+        AlasanSelesai = "";
+        CarAgent.HapusSemua();          // bersihkan mobil sisa sesi sebelumnya
+        SesiSelesai = false;
+        SisaWaktu = durasiSesi;
         SimulasiBerjalan = true;
-        FindObjectOfType<TrafficSignalController>()?.ApplySignal(PoliceSignal.AllowAll);
+
+        // Semua arah mulai dari berhenti: pemain yang memberi aba-aba pertama
+        if (sinyal == null) sinyal = FindObjectOfType<TrafficSignalController>();
+        sinyal?.ApplySignal(PoliceSignal.StopAll);
+
+        SimulasiDimulai?.Invoke();
         Debug.Log("[GameFlow] Simulasi dimulai");
     }
-}
+
+    // Bisa dipanggil dari OnClick tombol Selesai di panel
+    public void SelesaiSimulasi()
+    {
+        if (!SimulasiBerjalan) return;
+        AlasanSelesai = "";
+        AkhiriSesi(true);
+        Debug.Log("[GameFlow] Simulasi selesai");
+    }
+
+    // Sesi gagal (misalnya tabrakan sudah mencapai batas): tampilkan ringkasan,
+    // lalu setelah jeda pemain dikembalikan ke pos (mode jalan kaki).
+    public void GagalSesi(string alasan)
+    {
+        if (!SimulasiBerjalan) return;
+        AlasanSelesai = alasan;
+        AkhiriSesi(true);
+        Debug.Log("[GameFlow] Sesi gagal: " + alasan);
+        StartCoroutine(KembaliKePosSetelahJeda());
+    }
+
+    IEnumerator KembaliKePosSetelahJeda()
+    {
+        yield return new WaitForSecondsRealtime(jedaSebelumKembali);
+        while (sedangPindah) yield return null;
+        if (ModeSekarang == Mode.Atur && !SimulasiBerjalan)
+            StartCoroutine(Pindah(Mode.Jelajah));
+    }
+
+    void AkhiriSesi(bool tampilkanRingkasan)
+    {
+        if (!SimulasiBerjalan && !SesiSelesai) return;
+
+        bool masihBerjalan = SimulasiBerjalan;
+        SimulasiBerjalan = false;          // CarSpawner berhenti memunculkan mobil
+        SesiSelesai = tampilkanRingkasan;
+
+        if (masihBerjalan)
+        {
+            if (sinyal == null) sinyal = FindObjectOfType<TrafficSignalController>();
+            sinyal?.ApplySignal(PoliceSignal.StopAll);
+            SimulasiBerakhir?.Invoke(tampilkanRingkasan);
+        }
+    }
+
     IEnumerator Pindah(Mode tujuan)
     {
         sedangPindah = true;
@@ -99,12 +192,18 @@ public void MulaiSimulasi()
 
     void TerapkanMode(Mode mode)
     {
-        ModeSekarang = mode;
         bool atur = mode == Mode.Atur;
-        bool pakaiKameraTengah = atur && kameraTengah != null;
 
-        // Kembali ke pos = simulasi berhenti (mobil berhenti dimunculkan)
-        if (!atur) SimulasiBerjalan = false;
+        // Kembali ke pos = sesi dibatalkan tanpa ringkasan, jalan dibersihkan
+        if (!atur)
+        {
+            AkhiriSesi(false);
+            SesiSelesai = false;
+            CarAgent.HapusSemua();
+        }
+
+        ModeSekarang = mode;
+        bool pakaiKameraTengah = atur && kameraTengah != null;
 
         // Di tengah tidak bisa jalan; menoleh hanya kalau masih orang pertama
         pemain.bolehJalan = !atur;
@@ -126,6 +225,7 @@ public void MulaiSimulasi()
 
     void AktifkanKamera(Camera kam, bool aktif)
     {
+        if (kam == null) return;
         kam.enabled = aktif;
         var listener = kam.GetComponent<AudioListener>();
         if (listener != null) listener.enabled = aktif;   // hanya boleh satu yang aktif

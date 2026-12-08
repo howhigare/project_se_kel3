@@ -62,7 +62,10 @@ public class CarCrashEffects : MonoBehaviour
         go.transform.position = point;
         go.transform.rotation = Quaternion.LookRotation(normal);
         var ps = go.AddComponent<ParticleSystem>();
+        // ParticleSystem baru langsung berputar; hentikan dulu sebelum mengubah pengaturan
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
+        main.playOnAwake = false;
         main.duration = 0.6f;
         main.loop = false;
         main.startLifetime = new ParticleSystem.MinMaxCurve(0.25f, 0.55f);
@@ -97,7 +100,10 @@ public class CarCrashEffects : MonoBehaviour
         go.transform.SetParent(transform, true);
         go.transform.position = smokePos;
         var ps = go.AddComponent<ParticleSystem>();
+        // ParticleSystem baru langsung berputar; hentikan dulu sebelum mengubah pengaturan
+        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = ps.main;
+        main.playOnAwake = false;
         main.duration = 5f;
         main.loop = true;
         main.startLifetime = new ParticleSystem.MinMaxCurve(1.2f, 2.2f);

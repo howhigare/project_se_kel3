@@ -2,10 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
-
 public class CarSpawner : MonoBehaviour
 {
     [Header("Car Prefabs (Assets/Mobil/Object)")]
@@ -19,7 +15,8 @@ public class CarSpawner : MonoBehaviour
     [SerializeField] private float carSpeed = 14f;
     [SerializeField] private float respawnDelayAfterDespawn = 1.2f;
     [SerializeField] private float initialStaggerInterval = 0.35f;
-    [SerializeField] private float spawnClearanceRadius = 4.5f;
+    [Tooltip("Jarak kosong di titik muncul sebelum mobil baru boleh muncul (minimal 12 m dipaksa dari kode)")]
+    [SerializeField] private float spawnClearanceRadius = 12f;
 
     private void Start()
     {
@@ -27,6 +24,21 @@ public class CarSpawner : MonoBehaviour
         if (routes == null || routes.Length == 0) { Debug.LogWarning("[CarSpawner] No traffic routes assigned."); return; }
         for (int i = 0; i < carPrefabs.Length; i++)
             if (carPrefabs[i] != null) StartCoroutine(CarLifecycleRoutine(carPrefabs[i], i));
+    }
+
+    [Header("Cek mobil (sementara)")]
+    [SerializeField] private KeyCode tombolCekMobil = KeyCode.K;
+
+    private void Update()
+    {
+        if (!Input.GetKeyDown(tombolCekMobil)) return;
+        Debug.Log($"[CekMobil] ===== {CarAgent.ActiveCars.Count} mobil aktif =====");
+        foreach (var car in CarAgent.ActiveCars)
+        {
+            if (car == null) continue;
+            Debug.Log($"[CekMobil] {car.name} | asal {car.Asal} | kecepatan {car.KecepatanNyata:0.0} m/s | " +
+                      $"lewat garis: {car.SudahLewatGaris} | tabrakan: {car.Crashed} | {car.AlasanBerhenti}");
+        }
     }
 
     private bool SimulasiAktif()
@@ -66,6 +78,9 @@ public class CarSpawner : MonoBehaviour
 
     private bool IsSpawnPointClear(Vector3 spawnPos)
     {
+        // Minimal 12 m: kira-kira dua panjang mobil + jarak aman. Nilai lebih kecil di Inspector
+        // membuat mobil baru muncul menempel di ekor antrean lalu langsung bertabrakan.
+        float radius = Mathf.Max(spawnClearanceRadius, 12f);
         for (int i = 0; i < CarAgent.ActiveCars.Count; i++)
         {
             CarAgent car = CarAgent.ActiveCars[i];
@@ -73,7 +88,7 @@ public class CarSpawner : MonoBehaviour
             {
                 Vector3 diff = car.transform.position - spawnPos;
                 diff.y = 0f;
-                if (diff.sqrMagnitude < spawnClearanceRadius * spawnClearanceRadius)
+                if (diff.sqrMagnitude < radius * radius)
                     return false;
             }
         }
