@@ -259,6 +259,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4889934547346345964}
   - component: {fileID: 191079038310140695}
+  - component: {fileID: 2564958203350650227}
   m_Layer: 0
   m_Name: Towtruck
   m_TagString: Untagged
@@ -339,6 +340,33 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.0000010728836, y: 1.4504942, z: -0.65684676}
     m_Extent: {x: 1.1972897, y: 1.1995219, z: 2.7851477}
   m_DirtyAABB: 0
+--- !u!205 &2564958203350650227
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4650803086967233343}
+  serializedVersion: 2
+  m_LocalReferencePoint: {x: -0.0000010728836, y: 1.3188785, z: -0.65684676}
+  m_Size: 5.5702953
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.24574265
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 191079038310140695}
+    - renderer: {fileID: 8867759714530674822}
+    - renderer: {fileID: 2796758308902922027}
+    - renderer: {fileID: 4969691999562397613}
+    - renderer: {fileID: 2626388655526513049}
+  - screenRelativeHeight: 0.104377314
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 191079038310140695}
+  m_Enabled: 1
 --- !u!1 &6757754327100914619
 GameObject:
   m_ObjectHideFlags: 0

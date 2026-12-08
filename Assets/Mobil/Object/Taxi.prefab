@@ -260,6 +260,7 @@ GameObject:
   - component: {fileID: 4499847666443537357}
   - component: {fileID: 1960755652101534060}
   - component: {fileID: 3268632978739019941}
+  - component: {fileID: 3304506169863385780}
   m_Layer: 0
   m_Name: Taxi
   m_TagString: Untagged
@@ -337,6 +338,33 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!205 &3304506169863385780
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7867339214167330922}
+  serializedVersion: 2
+  m_LocalReferencePoint: {x: -0.0000013113022, y: 1.0564891, z: -0.1892829}
+  m_Size: 4.354763
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.24791183
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 3268632978739019941}
+    - renderer: {fileID: 7021177979604196611}
+    - renderer: {fileID: 3183577952004154997}
+    - renderer: {fileID: 3243521880459121746}
+    - renderer: {fileID: 2888181641648504274}
+  - screenRelativeHeight: 0.09742365
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 3268632978739019941}
+  m_Enabled: 1
 --- !u!1 &8621655459628252847
 GameObject:
   m_ObjectHideFlags: 0

@@ -177,6 +177,7 @@ GameObject:
   - component: {fileID: 3714787252585708562}
   - component: {fileID: 7342663243778934248}
   - component: {fileID: 8145565218882718711}
+  - component: {fileID: 6519757700135206874}
   m_Layer: 0
   m_Name: Van
   m_TagString: Untagged
@@ -254,6 +255,33 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!205 &6519757700135206874
+LODGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1760464109621598146}
+  serializedVersion: 2
+  m_LocalReferencePoint: {x: -0.0000022649765, y: 1.1682839, z: 0.038499355}
+  m_Size: 4.5172043
+  m_FadeMode: 0
+  m_AnimateCrossFading: 0
+  m_LastLODIsBillboard: 0
+  m_LODs:
+  - screenRelativeHeight: 0.24791183
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 8145565218882718711}
+    - renderer: {fileID: 5558393402154419352}
+    - renderer: {fileID: 616302575764962547}
+    - renderer: {fileID: 4781976250849355906}
+    - renderer: {fileID: 3516828210337375803}
+  - screenRelativeHeight: 0.09606142
+    fadeTransitionWidth: 0
+    renderers:
+    - renderer: {fileID: 8145565218882718711}
+  m_Enabled: 1
 --- !u!1 &5661817970359017616
 GameObject:
   m_ObjectHideFlags: 0
