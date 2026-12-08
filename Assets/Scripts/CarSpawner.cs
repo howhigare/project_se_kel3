@@ -2,6 +2,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
 public class CarSpawner : MonoBehaviour
 {
     [Header("Car Prefabs (Assets/Mobil/Object)")]
@@ -12,36 +16,19 @@ public class CarSpawner : MonoBehaviour
     [SerializeField] private TrafficSignalController signalController;
 
     [Header("Spawn & Movement Settings")]
-    [SerializeField] private float carSpeed = 12f;
-    [SerializeField] private float respawnDelayAfterDespawn = 5f;
-    [SerializeField] private float initialStaggerInterval = 1.5f;
-    [SerializeField] private float spawnClearanceRadius = 8f;
+    [SerializeField] private float carSpeed = 14f;
+    [SerializeField] private float respawnDelayAfterDespawn = 1.2f;
+    [SerializeField] private float initialStaggerInterval = 0.35f;
+    [SerializeField] private float spawnClearanceRadius = 4.5f;
 
     private void Start()
     {
-        if (carPrefabs == null || carPrefabs.Length == 0)
-        {
-            Debug.LogWarning("[CarSpawner] No car prefabs assigned.");
-            return;
-        }
-
-        if (routes == null || routes.Length == 0)
-        {
-            Debug.LogWarning("[CarSpawner] No traffic routes assigned.");
-            return;
-        }
-
+        if (carPrefabs == null || carPrefabs.Length == 0) { Debug.LogWarning("[CarSpawner] No car prefabs assigned."); return; }
+        if (routes == null || routes.Length == 0) { Debug.LogWarning("[CarSpawner] No traffic routes assigned."); return; }
         for (int i = 0; i < carPrefabs.Length; i++)
-        {
-            if (carPrefabs[i] != null)
-            {
-                StartCoroutine(CarLifecycleRoutine(carPrefabs[i], i));
-            }
-        }
+            if (carPrefabs[i] != null) StartCoroutine(CarLifecycleRoutine(carPrefabs[i], i));
     }
 
-    // Mobil hanya dimunculkan saat simulasi berjalan.
-    // Kalau tidak ada GameFlow di scene (misalnya scene uji), mobil tetap muncul seperti biasa.
     private bool SimulasiAktif()
     {
         return GameFlow.Instance == null || GameFlow.Instance.SimulasiBerjalan;
@@ -49,67 +36,31 @@ public class CarSpawner : MonoBehaviour
 
     private IEnumerator CarLifecycleRoutine(GameObject prefab, int index)
     {
-        // Tunggu sampai pemain menekan Mulai
-        while (!SimulasiAktif())
-        {
-            yield return null;
-        }
-
-        // Jeda bergiliran dihitung sejak Mulai ditekan
-        if (index > 0 && initialStaggerInterval > 0f)
-        {
-            yield return new WaitForSeconds(index * initialStaggerInterval);
-        }
-
-        TrafficRoute currentRoute = routes[index % routes.Length];
-
+        while (!SimulasiAktif()) yield return null;
+        if (index > 0 && initialStaggerInterval > 0f) yield return new WaitForSeconds(index * initialStaggerInterval);
+        TrafficRoute currentRoute = PickRandomRoute(null);
         while (true)
         {
-            // Berhenti memunculkan mobil kalau simulasi dihentikan (pemain kembali ke pos)
-            while (!SimulasiAktif())
-            {
-                yield return null;
-            }
-
-            if (currentRoute == null || !currentRoute.HasValidPath)
-            {
-                yield break;
-            }
-
+            while (!SimulasiAktif()) yield return null;
+            currentRoute = PickRandomRoute(currentRoute);
+            if (currentRoute == null || !currentRoute.HasValidPath) yield break;
             Vector3 spawnPos = currentRoute.waypoints[0].position;
-
-            // Wait until the spawn area is clear so cars never spawn on top of each other
             while (!IsSpawnPointClear(spawnPos))
             {
-                yield return new WaitForSeconds(0.5f);
+                yield return new WaitForSeconds(0.15f);
+                currentRoute = PickRandomRoute(currentRoute);
+                if (currentRoute != null && currentRoute.HasValidPath) spawnPos = currentRoute.waypoints[0].position;
             }
-
-            Vector3 lookDir = currentRoute.waypoints[1].position - spawnPos;
-            lookDir.y = 0f;
-            Quaternion spawnRot = lookDir.sqrMagnitude > 0.001f
-                ? Quaternion.LookRotation(lookDir.normalized, Vector3.up)
-                : Quaternion.identity;
-
+            Vector3 lookDir = currentRoute.waypoints[1].position - spawnPos; lookDir.y = 0f;
+            Quaternion spawnRot = lookDir.sqrMagnitude > 0.001f ? Quaternion.LookRotation(lookDir.normalized, Vector3.up) : Quaternion.identity;
             GameObject carObj = Instantiate(prefab, spawnPos, spawnRot);
             CarAgent agent = carObj.GetComponent<CarAgent>();
-            if (agent == null)
-            {
-                agent = carObj.AddComponent<CarAgent>();
-            }
-
-            bool hasDespawned = false;
-            agent.Initialize(currentRoute, signalController, carSpeed, _ => { hasDespawned = true; });
-
-            // Wait until this car reaches the end of its route and despawns
-            while (!hasDespawned)
-            {
-                yield return null;
-            }
-
-            // Wait after despawn before spawning at a different origin and route
+            if (agent == null) agent = carObj.AddComponent<CarAgent>();
+            bool finished = false;
+            agent.Initialize(currentRoute, signalController, carSpeed, _ => { finished = true; });
+            while (!finished) yield return null;
             yield return new WaitForSeconds(respawnDelayAfterDespawn);
-
-            currentRoute = PickNextRoute(currentRoute);
+            currentRoute = PickRandomRoute(currentRoute);
         }
     }
 
@@ -123,39 +74,25 @@ public class CarSpawner : MonoBehaviour
                 Vector3 diff = car.transform.position - spawnPos;
                 diff.y = 0f;
                 if (diff.sqrMagnitude < spawnClearanceRadius * spawnClearanceRadius)
-                {
                     return false;
-                }
             }
         }
         return true;
     }
 
-    private TrafficRoute PickNextRoute(TrafficRoute previousRoute)
+    private TrafficRoute PickNextRoute(TrafficRoute previousRoute) => PickRandomRoute(previousRoute);
+
+    private TrafficRoute PickRandomRoute(TrafficRoute previousRoute)
     {
         List<TrafficRoute> candidates = new List<TrafficRoute>();
-
         for (int i = 0; i < routes.Length; i++)
         {
             TrafficRoute r = routes[i];
-            if (r != null && r.HasValidPath && r != previousRoute && r.originDirection != previousRoute.originDirection)
-            {
-                candidates.Add(r);
-            }
+            if (r != null && r.HasValidPath && r != previousRoute) candidates.Add(r);
         }
-
         if (candidates.Count == 0)
-        {
             for (int i = 0; i < routes.Length; i++)
-            {
-                if (routes[i] != null && routes[i].HasValidPath && routes[i] != previousRoute)
-                    candidates.Add(routes[i]);
-            }
-        }
-
-        if (candidates.Count == 0)
-            return previousRoute;
-
-        return candidates[Random.Range(0, candidates.Count)];
+                if (routes[i] != null && routes[i].HasValidPath) candidates.Add(routes[i]);
+        return candidates.Count == 0 ? null : candidates[Random.Range(0, candidates.Count)];
     }
 }
