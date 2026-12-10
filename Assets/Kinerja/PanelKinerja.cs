@@ -30,7 +30,7 @@ public class PanelKinerja : MonoBehaviour
     public string labelTitikUkur = "Sebelum LOD";
 
     [Header("Tampilan")]
-    public float posisiY = 140f; // di bawah panel Status jalur
+    public float posisiY = 8f; // jarak dari tepi atas layar
 
     [Header("Penghitungan")]
     [Range(0.25f, 5f)] public float jedaHitungSegitiga = 0.5f;
@@ -269,6 +269,17 @@ public class PanelKinerja : MonoBehaviour
         gaya.normal.textColor = Color.white;
 
         float lebar = 470f, tinggi = hitungDuaMata ? 232f : 215f;
-        GUI.Box(new Rect(Screen.width - lebar - 10f, posisiY, lebar, tinggi), teks, gaya);
+        float skala = Mathf.Min(0.82f, Screen.width * 0.35f / lebar);
+        float posisiX = Screen.width - lebar * skala - 10f;
+        Matrix4x4 matriksAwal = GUI.matrix;
+        try
+        {
+            GUIUtility.ScaleAroundPivot(Vector2.one * skala, new Vector2(posisiX, posisiY));
+            GUI.Box(new Rect(posisiX, posisiY, lebar, tinggi), teks, gaya);
+        }
+        finally
+        {
+            GUI.matrix = matriksAwal;
+        }
     }
 }

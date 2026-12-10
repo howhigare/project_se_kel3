@@ -36,7 +36,8 @@ public sealed class TrafficStationPanel : MonoBehaviour
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         var surface = (RectTransform)root.transform;
         var status = Box(surface,"Status jalur",0,0,314,110,Purple);
-        Anchor(status,Vector2.one,-5,-6);
+        Anchor(status, new Vector2(0.5f, 1f), 0f, -8f);
+        status.localScale = Vector3.one * 0.82f;
         Label(status,"Status jalur",0,32,300,36,16,true);
         Box(status,"Garis",0,11,312,1,new Color(1,1,1,0.4f));
         string[] names = {"Selatan","Timur","Barat"};
