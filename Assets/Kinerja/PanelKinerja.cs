@@ -261,7 +261,7 @@ public class PanelKinerja : MonoBehaviour
         var gaya = new GUIStyle(GUI.skin.box)
         {
             alignment = TextAnchor.UpperLeft,
-            fontSize = 14,
+            fontSize = 13,
             richText = true,
             wordWrap = true,
             padding = new RectOffset(10, 10, 8, 8)
