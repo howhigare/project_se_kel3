@@ -291,6 +291,7 @@ public class PenerimaIsyarat : MonoBehaviour
             {
                 alignment = TextAnchor.UpperLeft,
                 fontSize = 14,
+                wordWrap = true,
                 padding = new RectOffset(10, 10, 8, 8),
                 normal = { background = latar, textColor = Color.white }
             };
@@ -309,6 +310,9 @@ public class PenerimaIsyarat : MonoBehaviour
             $"Keputusan: {StatusKeputusan}\n" +
             $"F1: sembunyikan";
 
-        GUI.Box(new Rect(10, 10, 360, 120), teks, gayaStatus);
+        var isi = new GUIContent(teks);
+        float lebar = Mathf.Min(Mathf.Ceil(gayaStatus.CalcSize(isi).x), Screen.width * 0.36f);
+        float tinggi = Mathf.Ceil(gayaStatus.CalcHeight(isi, lebar));
+        GUI.Box(new Rect(10f, 10f, lebar, tinggi), isi, gayaStatus);
     }
 }

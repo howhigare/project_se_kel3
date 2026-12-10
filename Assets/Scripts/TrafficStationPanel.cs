@@ -37,7 +37,7 @@ public sealed class TrafficStationPanel : MonoBehaviour
         var surface = (RectTransform)root.transform;
         var status = Box(surface,"Status jalur",0,0,314,110,Purple);
         Anchor(status, new Vector2(0.5f, 1f), 0f, -8f);
-        status.localScale = Vector3.one * 0.82f;
+        status.localScale = Vector3.one * 0.74f;
         Label(status,"Status jalur",0,32,300,36,16,true);
         Box(status,"Garis",0,11,312,1,new Color(1,1,1,0.4f));
         string[] names = {"Selatan","Timur","Barat"};
@@ -49,6 +49,7 @@ public sealed class TrafficStationPanel : MonoBehaviour
         }
         var bar = Box(surface,"Kontrol jalur",0,0,708,58,new Color32(122,107,216,196));
         Anchor(bar,new Vector2(0.5f,0),0,4);
+        bar.localScale = Vector3.one * 0.9f;
         string[] captions = {"Stop semua","Buka selatan","Buka timur","Buka barat","Buka semua"};
         for (int i=0;i<captions.Length;i++)
         {

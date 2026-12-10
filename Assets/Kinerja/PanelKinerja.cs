@@ -261,25 +261,17 @@ public class PanelKinerja : MonoBehaviour
         var gaya = new GUIStyle(GUI.skin.box)
         {
             alignment = TextAnchor.UpperLeft,
-            fontSize = 13,
+            fontSize = 14,
             richText = true,
+            wordWrap = true,
             padding = new RectOffset(10, 10, 8, 8)
         };
         gaya.normal.background = _latar;
         gaya.normal.textColor = Color.white;
 
-        float lebar = 470f, tinggi = hitungDuaMata ? 232f : 215f;
-        float skala = Mathf.Min(0.82f, Screen.width * 0.35f / lebar);
-        float posisiX = Screen.width - lebar * skala - 10f;
-        Matrix4x4 matriksAwal = GUI.matrix;
-        try
-        {
-            GUIUtility.ScaleAroundPivot(Vector2.one * skala, new Vector2(posisiX, posisiY));
-            GUI.Box(new Rect(posisiX, posisiY, lebar, tinggi), teks, gaya);
-        }
-        finally
-        {
-            GUI.matrix = matriksAwal;
-        }
+        var isi = new GUIContent(teks);
+        float lebar = Mathf.Min(Mathf.Ceil(gaya.CalcSize(isi).x), Screen.width * 0.36f);
+        float tinggi = Mathf.Ceil(gaya.CalcHeight(isi, lebar));
+        GUI.Box(new Rect(Screen.width - lebar - 10f, posisiY, lebar, tinggi), isi, gaya);
     }
 }
