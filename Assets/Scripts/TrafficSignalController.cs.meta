@@ -3,7 +3,10 @@ guid: 8e9819d42064a7841aa73e0ffb541d3d
 MonoImporter:
   externalObjects: {}
   serializedVersion: 2
-  defaultReferences: []
+  defaultReferences:
+  - pusatPersimpangan: {instanceID: 0}
+  - audioPeluit: {fileID: 8300000, guid: d99fcf30129acbc4ba6dc4f2b75d8c8c, type: 3}
+  - sumberAudioPeluit: {instanceID: 0}
   executionOrder: 0
   icon: {instanceID: 0}
   userData: 

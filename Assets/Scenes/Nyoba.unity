@@ -1503,6 +1503,7 @@ MonoBehaviour:
   durasiFade: 0.25
   durasiSesi: 180
   jedaSebelumKembali: 3
+  jedaKembaliSetelahTabrakan: 5
 --- !u!4 &60908650
 Transform:
   m_ObjectHideFlags: 0
@@ -3487,6 +3488,11 @@ MonoBehaviour:
   hitStopScale: 0.35
   vignetteFlashDuration: 0.22
   maximumFlashAlpha: 0.35
+  crashAudioSource: {fileID: 0}
+  crashClip: {fileID: 8300000, guid: e2b3afccbbd335949aee9b1bf6c2c08d, type: 3}
+  sireneAudioSource: {fileID: 0}
+  sireneClip: {fileID: 8300000, guid: 476bddc0dd850754d9ec7d3a69b6e0cd, type: 3}
+  crashAudioCooldown: 0.4
 --- !u!4 &195452041
 Transform:
   m_ObjectHideFlags: 0
@@ -6062,8 +6068,9 @@ MonoBehaviour:
   - {fileID: 605285454}
   signalController: {fileID: 291342633}
   carSpeed: 14
-  respawnDelayAfterDespawn: 1.2
-  initialStaggerInterval: 0.35
+  respawnDelayAfterDespawn: 0.67
+  minimumSpawnInterval: 0.6
+  maximumSpawnInterval: 1.3
   spawnClearanceRadius: 4.5
   tombolCekMobil: 107
 --- !u!114 &291342633
@@ -6081,6 +6088,8 @@ MonoBehaviour:
   startAllAllowed: 0
   pusatPersimpangan: {fileID: 0}
   radiusPersimpangan: 10
+  audioPeluit: {fileID: 8300000, guid: d99fcf30129acbc4ba6dc4f2b75d8c8c, type: 3}
+  sumberAudioPeluit: {fileID: 0}
   signal1Key: 49
   signal2Key: 50
   signal3Key: 51
@@ -20906,13 +20915,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1204690764}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: -0.03, y: 4, z: 10.49}
+  m_LocalRotation: {x: 0, y: 0.98993737, z: -0.14150597, w: 0}
+  m_LocalPosition: {x: -0.03, y: 8.1, z: 12.88}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 16.27, y: 180, z: 0}
 --- !u!1 &1218662234
 GameObject:
   m_ObjectHideFlags: 0

@@ -14,7 +14,10 @@ public class CarSpawner : MonoBehaviour
     [Header("Spawn & Movement Settings")]
     [SerializeField] private float carSpeed = 14f;
     [SerializeField] private float respawnDelayAfterDespawn = 1.2f;
-    [SerializeField] private float initialStaggerInterval = 0.35f;
+    [Tooltip("Jarak waktu minimum antar spawn untuk tiap prefab")]
+    [SerializeField] private float minimumSpawnInterval = 0.8f;
+    [Tooltip("Jarak waktu maksimum antar spawn untuk tiap prefab")]
+    [SerializeField] private float maximumSpawnInterval = 4f;
     [Tooltip("Jarak kosong di titik muncul sebelum mobil baru boleh muncul (minimal 12 m dipaksa dari kode)")]
     [SerializeField] private float spawnClearanceRadius = 12f;
 
@@ -49,7 +52,8 @@ public class CarSpawner : MonoBehaviour
     private IEnumerator CarLifecycleRoutine(GameObject prefab, int index)
     {
         while (!SimulasiAktif()) yield return null;
-        if (index > 0 && initialStaggerInterval > 0f) yield return new WaitForSeconds(index * initialStaggerInterval);
+        if (index > 0)
+            yield return new WaitForSeconds(Random.Range(0.2f, Mathf.Max(0.25f, maximumSpawnInterval)));
         TrafficRoute currentRoute = PickRandomRoute(null);
         while (true)
         {
@@ -71,7 +75,8 @@ public class CarSpawner : MonoBehaviour
             bool finished = false;
             agent.Initialize(currentRoute, signalController, carSpeed, _ => { finished = true; });
             while (!finished) yield return null;
-            yield return new WaitForSeconds(respawnDelayAfterDespawn);
+            float interval = Random.Range(Mathf.Max(0.1f, minimumSpawnInterval), Mathf.Max(minimumSpawnInterval, maximumSpawnInterval));
+            yield return new WaitForSeconds(Mathf.Max(respawnDelayAfterDespawn, interval));
             currentRoute = PickRandomRoute(currentRoute);
         }
     }
@@ -108,6 +113,12 @@ public class CarSpawner : MonoBehaviour
         if (candidates.Count == 0)
             for (int i = 0; i < routes.Length; i++)
                 if (routes[i] != null && routes[i].HasValidPath) candidates.Add(routes[i]);
-        return candidates.Count == 0 ? null : candidates[Random.Range(0, candidates.Count)];
+        if (candidates.Count == 0) return null;
+        int chosen = Random.Range(0, candidates.Count);
+        if (candidates.Count > 1 && previousRoute != null && candidates[chosen] == previousRoute && Random.value < 0.85f)
+        {
+            chosen = (chosen + Random.Range(1, candidates.Count)) % candidates.Count;
+        }
+        return candidates[chosen];
     }
 }

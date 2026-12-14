@@ -21,6 +21,9 @@ public class TrafficSignalController : MonoBehaviour
     [Tooltip("Jari-jari area persimpangan (meter). Harus menutupi seluruh kotak persimpangan")]
     [SerializeField] private float radiusPersimpangan = 10f;
 
+    [Header("Audio Peluit Petugas")]
+    [SerializeField] private AudioClip audioPeluit;
+    [SerializeField] private AudioSource sumberAudioPeluit;
     [Header("Keyboard (jalan lain, selain isyarat tangan)")]
     [SerializeField] private KeyCode signal1Key = KeyCode.Alpha1; // StopAll
     [SerializeField] private KeyCode signal2Key = KeyCode.Alpha2; // AllowSouth
@@ -31,6 +34,7 @@ public class TrafficSignalController : MonoBehaviour
     private bool southAllowed;
     private bool eastAllowed;
     private bool westAllowed;
+    private readonly bool[] jalurTerobos = new bool[3];
 
     public bool SouthAllowed => southAllowed;
     public bool EastAllowed => eastAllowed;
@@ -41,12 +45,79 @@ public class TrafficSignalController : MonoBehaviour
 
     // Dipanggil setiap kali isyarat diterapkan (dipakai PolantasAnimasi untuk memutar pose)
     public event System.Action<PoliceSignal> SignalApplied;
+    public event System.Action<TrafficDirection> JalurMenerobos;
 
     private void Awake()
     {
+        PastikanAudioPeluit();
         southAllowed = startAllAllowed;
         eastAllowed = startAllAllowed;
         westAllowed = startAllAllowed;
+    }
+
+    private void Start()
+    {
+        if (GameFlow.Instance != null)
+        {
+            GameFlow.Instance.SimulasiDimulai += ResetJalurTerobos;
+            GameFlow.Instance.SimulasiBerakhir += SaatSimulasiBerakhir;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (GameFlow.Instance != null)
+        {
+            GameFlow.Instance.SimulasiDimulai -= ResetJalurTerobos;
+            GameFlow.Instance.SimulasiBerakhir -= SaatSimulasiBerakhir;
+        }
+    }
+
+    private void SaatSimulasiBerakhir(bool _)
+    {
+        ResetJalurTerobos();
+    }
+
+    private void PastikanAudioPeluit()
+    {
+        if (sumberAudioPeluit == null) sumberAudioPeluit = GetComponent<AudioSource>();
+        if (sumberAudioPeluit == null) sumberAudioPeluit = gameObject.AddComponent<AudioSource>();
+        sumberAudioPeluit.playOnAwake = false;
+        sumberAudioPeluit.loop = false;
+        sumberAudioPeluit.spatialBlend = 0f;
+    }
+
+    private void BunyikanPeluit()
+    {
+        if (sumberAudioPeluit == null) return;
+        if (audioPeluit != null)
+            sumberAudioPeluit.PlayOneShot(audioPeluit);
+        else if (sumberAudioPeluit.clip != null)
+            sumberAudioPeluit.Play();
+    }
+
+    public void ResetJalurTerobos()
+    {
+        for (int i = 0; i < jalurTerobos.Length; i++)
+            jalurTerobos[i] = false;
+        SetArah(startAllAllowed, startAllAllowed, startAllAllowed);
+    }
+
+    public void TandaiJalurMenerobos(TrafficDirection direction)
+    {
+        int idx = (int)direction;
+        if (idx < 0 || idx >= jalurTerobos.Length || jalurTerobos[idx]) return;
+
+        jalurTerobos[idx] = true;
+        SetArah(southAllowed, eastAllowed, westAllowed);
+        Debug.LogWarning($"[Signal] Jalur {direction} menerobos dan tidak bisa diberhentikan kembali!");
+        JalurMenerobos?.Invoke(direction);
+    }
+
+    public bool IsDirectionTerobos(TrafficDirection direction)
+    {
+        int idx = (int)direction;
+        return idx >= 0 && idx < jalurTerobos.Length && jalurTerobos[idx];
     }
 
     // Isyarat hanya berlaku setelah pemain di tengah.
@@ -85,14 +156,16 @@ public class TrafficSignalController : MonoBehaviour
         }
 
         Debug.Log($"[Signal] {signal} -> S:{southAllowed} E:{eastAllowed} W:{westAllowed}");
+        BunyikanPeluit();
         SignalApplied?.Invoke(signal);
     }
 
     private void SetArah(bool south, bool east, bool west)
     {
-        southAllowed = south;
-        eastAllowed = east;
-        westAllowed = west;
+        // Jalur yang sudah menerobos tidak bisa diberhentikan kembali selama sesi berjalan
+        southAllowed = south || jalurTerobos[(int)TrafficDirection.South];
+        eastAllowed = east || jalurTerobos[(int)TrafficDirection.East];
+        westAllowed = west || jalurTerobos[(int)TrafficDirection.West];
     }
 
     public bool IsDirectionAllowed(TrafficDirection direction)

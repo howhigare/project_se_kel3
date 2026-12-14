@@ -112,10 +112,12 @@ public sealed class TrafficStationPanel : MonoBehaviour
         int mask = 0;
         for (int i=0;i<3;i++)
         {
+            TrafficDirection dir = (TrafficDirection)i;
+            bool terobos = signals && signals.IsDirectionTerobos(dir);
             bool open = signals && (i==0 ? signals.SouthAllowed : i==1 ? signals.EastAllowed : signals.WestAllowed);
             if (open) mask |= 1 << i;
-            states[i].text = signals ? (open ? "Buka" : "Tutup") : "–";
-            states[i].color = open ? new Color32(143,255,211,255) : new Color32(255,201,222,255);
+            states[i].text = !signals ? "–" : (terobos ? "Terobos!" : (open ? "Buka" : "Tutup"));
+            states[i].color = terobos ? new Color32(255,140,90,255) : (open ? new Color32(143,255,211,255) : new Color32(255,201,222,255));
         }
         int active = mask==7 ? 4 : mask==4 ? 3 : mask;
         for (int i=0;i<choices.Length;i++) choices[i].color = signals && i==active ? Purple : Dark;

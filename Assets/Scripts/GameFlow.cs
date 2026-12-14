@@ -59,10 +59,26 @@ public class GameFlow : MonoBehaviour
     public float durasiSesi = 180f;
     [Tooltip("Detik ringkasan ditampilkan sebelum pemain dikembalikan ke pos saat sesi gagal")]
     public float jedaSebelumKembali = 3f;
+    [Tooltip("Detik sebelum pemain otomatis kembali ke pos awal setelah terjadi tabrakan")]
+    public float jedaKembaliSetelahTabrakan = 7f;
+
 
     bool sedangPindah;
     SkinnedMeshRenderer[] badan;
     TrafficSignalController sinyal;
+    Coroutine kembaliPosRoutine;
+    bool tabrakanSesiIni;
+
+
+    void OnEnable()
+    {
+        CarAgent.Bertabrakan += SaatAdaTabrakan;
+    }
+
+    void OnDisable()
+    {
+        CarAgent.Bertabrakan -= SaatAdaTabrakan;
+    }
 
     void Awake()
     {
@@ -139,25 +155,51 @@ public class GameFlow : MonoBehaviour
     {
         if (!SimulasiBerjalan) return;
         AlasanSelesai = "";
+        tabrakanSesiIni = false;
+        if (kembaliPosRoutine != null) { StopCoroutine(kembaliPosRoutine); kembaliPosRoutine = null; }
+
         AkhiriSesi(true);
         Debug.Log("[GameFlow] Simulasi selesai");
     }
 
     // Sesi gagal (misalnya tabrakan sudah mencapai batas): tampilkan ringkasan,
     // lalu setelah jeda pemain dikembalikan ke pos (mode jalan kaki).
+    private void SaatAdaTabrakan(CarAgent a, CarAgent b, float impact)
+    {
+        if (!SimulasiBerjalan || tabrakanSesiIni) return;
+        tabrakanSesiIni = true;
+        StartCoroutine(TanganiTabrakan());
+    }
+
+    IEnumerator TanganiTabrakan()
+    {
+        yield return null;
+        if (SimulasiBerjalan)
+            GagalSesi("Tabrakan", jedaKembaliSetelahTabrakan);
+        else if (kembaliPosRoutine == null && ModeSekarang == Mode.Atur)
+            kembaliPosRoutine = StartCoroutine(KembaliKePosSetelahJeda(jedaKembaliSetelahTabrakan));
+    }
+
     public void GagalSesi(string alasan)
+    {
+        GagalSesi(alasan, jedaSebelumKembali);
+    }
+
+    public void GagalSesi(string alasan, float jeda)
     {
         if (!SimulasiBerjalan) return;
         AlasanSelesai = alasan;
         AkhiriSesi(true);
         Debug.Log("[GameFlow] Sesi gagal: " + alasan);
-        StartCoroutine(KembaliKePosSetelahJeda());
+        if (kembaliPosRoutine != null) StopCoroutine(kembaliPosRoutine);
+        kembaliPosRoutine = StartCoroutine(KembaliKePosSetelahJeda(jeda));
     }
 
-    IEnumerator KembaliKePosSetelahJeda()
+    IEnumerator KembaliKePosSetelahJeda(float jeda)
     {
-        yield return new WaitForSecondsRealtime(jedaSebelumKembali);
+        yield return new WaitForSecondsRealtime(jeda);
         while (sedangPindah) yield return null;
+        kembaliPosRoutine = null;
         if (ModeSekarang == Mode.Atur && !SimulasiBerjalan)
             StartCoroutine(Pindah(Mode.Jelajah));
     }
@@ -200,6 +242,8 @@ public class GameFlow : MonoBehaviour
             AkhiriSesi(false);
             SesiSelesai = false;
             CarAgent.HapusSemua();
+            FindObjectOfType<CrashFeedbackManager>()?.HentikanSirene();
+
         }
 
         ModeSekarang = mode;
