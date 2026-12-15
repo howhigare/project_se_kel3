@@ -49,7 +49,7 @@ public class CarSpawner : MonoBehaviour
         return GameFlow.Instance == null || GameFlow.Instance.SimulasiBerjalan;
     }
 
-    private IEnumerator CarLifecycleRoutine(GameObject prefab, int index)
+private IEnumerator CarLifecycleRoutine(GameObject prefab, int index)
     {
         while (!SimulasiAktif()) yield return null;
         if (index > 0)
@@ -61,11 +61,15 @@ public class CarSpawner : MonoBehaviour
             currentRoute = PickRandomRoute(currentRoute);
             if (currentRoute == null || !currentRoute.HasValidPath) yield break;
             Vector3 spawnPos = currentRoute.waypoints[0].position;
+            int clearanceAttempts = 0;
             while (!IsSpawnPointClear(spawnPos))
             {
+                if (!SimulasiAktif()) yield break;
                 yield return new WaitForSeconds(0.15f);
                 currentRoute = PickRandomRoute(currentRoute);
                 if (currentRoute != null && currentRoute.HasValidPath) spawnPos = currentRoute.waypoints[0].position;
+                clearanceAttempts++;
+                if (clearanceAttempts > 200) yield break;
             }
             Vector3 lookDir = currentRoute.waypoints[1].position - spawnPos; lookDir.y = 0f;
             Quaternion spawnRot = lookDir.sqrMagnitude > 0.001f ? Quaternion.LookRotation(lookDir.normalized, Vector3.up) : Quaternion.identity;
@@ -74,10 +78,10 @@ public class CarSpawner : MonoBehaviour
             if (agent == null) agent = carObj.AddComponent<CarAgent>();
             bool finished = false;
             agent.Initialize(currentRoute, signalController, carSpeed, _ => { finished = true; });
-            while (!finished) yield return null;
+            while (!finished && SimulasiAktif()) yield return null;
+            if (!SimulasiAktif()) yield break;
             float interval = Random.Range(Mathf.Max(0.1f, minimumSpawnInterval), Mathf.Max(minimumSpawnInterval, maximumSpawnInterval));
             yield return new WaitForSeconds(Mathf.Max(respawnDelayAfterDespawn, interval));
-            currentRoute = PickRandomRoute(currentRoute);
         }
     }
 

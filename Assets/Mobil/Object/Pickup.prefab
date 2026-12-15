@@ -442,10 +442,11 @@ MonoBehaviour:
   crashRelativeSpeed: 2.2
   crashImpulseScale: 1.15
   speedJitter: 1.5
+  emergencyBrakeDeceleration: 30
   batasKecepatanMenunggu: 1
-  waktuKlaksonPertama: 7
-  waktuKlaksonKedua: 14
-  batasTungguMenerobos: 15
+  waktuKlaksonPertama: 10
+  waktuKlaksonKedua: 20
+  batasTungguMenerobos: 25
   audioKlakson: {fileID: 8300000, guid: 109b2f0421b4155469db5c7e82054364, type: 3}
   sumberAudioKlakson: {fileID: 0}
 --- !u!114 &4905651448965305070

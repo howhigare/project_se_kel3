@@ -1557,6 +1557,7 @@ Transform:
   - {fileID: 662126840}
   - {fileID: 948317944}
   - {fileID: 1320198006}
+  - {fileID: 326338722}
   m_Father: {fileID: 99221778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &62548786
@@ -1573,6 +1574,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   originDirection: 0
   destinationDirection: 1
+  destinationCrossingPoint: {fileID: 326338722}
+  destinationExitDirection: {x: 0, y: 0, z: 0}
   stopPoint: {fileID: 1669264672}
   waypoints:
   - {fileID: 191875138}
@@ -2337,6 +2340,7 @@ MonoBehaviour:
   penaltiMenungguLama: 5
   batasTunggu: 20
   batasTabrakan: 3
+  jedaKembaliSetelahBatasTabrakan: 7
   posisiPanel: {fileID: 1316306558}
   selaluTampil: 1
   jarakDariPandangan: 3
@@ -6785,6 +6789,7 @@ Transform:
   - {fileID: 756791108}
   - {fileID: 2077148415}
   - {fileID: 1066662350}
+  - {fileID: 1300710446}
   m_Father: {fileID: 99221778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &325399408
@@ -6801,11 +6806,44 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   originDirection: 2
   destinationDirection: 1
+  destinationCrossingPoint: {fileID: 1300710446}
+  destinationExitDirection: {x: 0, y: 0, z: 0}
   stopPoint: {fileID: 1079103028}
   waypoints:
   - {fileID: 756791108}
   - {fileID: 2077148415}
   - {fileID: 1066662350}
+--- !u!1 &326338721
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 326338722}
+  m_Layer: 0
+  m_Name: ZC_East
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &326338722
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 326338721}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 9.96, y: 0, z: 2.95}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 62548785}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &330718900
 GameObject:
   m_ObjectHideFlags: 0
@@ -8388,6 +8426,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 454973017}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &458852270
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 458852271}
+  m_Layer: 0
+  m_Name: ZC_West
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &458852271
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 458852270}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -10.39, y: 0, z: -3.26}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 583370822}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &464945311
 GameObject:
   m_ObjectHideFlags: 0
@@ -10529,6 +10598,7 @@ Transform:
   - {fileID: 807359238}
   - {fileID: 177385352}
   - {fileID: 2114000941}
+  - {fileID: 458852271}
   m_Father: {fileID: 99221778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &583370823
@@ -10545,6 +10615,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   originDirection: 1
   destinationDirection: 2
+  destinationCrossingPoint: {fileID: 458852271}
+  destinationExitDirection: {x: 0, y: 0, z: 0}
   stopPoint: {fileID: 1858161913}
   waypoints:
   - {fileID: 807359238}
@@ -10874,6 +10946,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   originDirection: 2
   destinationDirection: 0
+  destinationCrossingPoint: {fileID: 842595643}
+  destinationExitDirection: {x: 0, y: 0, z: 0}
   stopPoint: {fileID: 1079103028}
   waypoints:
   - {fileID: 1037434394}
@@ -10905,6 +10979,7 @@ Transform:
   - {fileID: 1226517392}
   - {fileID: 969849334}
   - {fileID: 1935927636}
+  - {fileID: 842595643}
   m_Father: {fileID: 99221778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &614477802
@@ -14571,6 +14646,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 819203541}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &842595642
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 842595643}
+  m_Layer: 0
+  m_Name: ZC_South
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &842595643
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 842595642}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.66, y: 0, z: -10.32}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 605285455}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &843559454
 GameObject:
   m_ObjectHideFlags: 0
@@ -22417,6 +22523,37 @@ Transform:
   - {fileID: 396707144}
   m_Father: {fileID: 735931461}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1300710445
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1300710446}
+  m_Layer: 0
+  m_Name: ZC_East
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1300710446
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1300710445}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 9.88, y: 0, z: 2.97}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 325399407}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1304808700
 GameObject:
   m_ObjectHideFlags: 0
@@ -25909,6 +26046,7 @@ Transform:
   - {fileID: 51599346}
   - {fileID: 1103224886}
   - {fileID: 1918986088}
+  - {fileID: 1688338639}
   m_Father: {fileID: 99221778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1521029961
@@ -25925,6 +26063,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   originDirection: 0
   destinationDirection: 2
+  destinationCrossingPoint: {fileID: 1688338639}
+  destinationExitDirection: {x: 0, y: 0, z: 0}
   stopPoint: {fileID: 1669264672}
   waypoints:
   - {fileID: 1490240354}
@@ -27730,6 +27870,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1614622331}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1617352029
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1617352030}
+  m_Layer: 0
+  m_Name: ZC_South
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1617352030
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1617352029}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.91, y: 0, z: -10.79}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1685519174}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1628246505
 GameObject:
   m_ObjectHideFlags: 0
@@ -28455,6 +28626,7 @@ Transform:
   - {fileID: 955401897}
   - {fileID: 899059153}
   - {fileID: 359351074}
+  - {fileID: 1617352030}
   m_Father: {fileID: 99221778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1685519175
@@ -28471,6 +28643,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   originDirection: 1
   destinationDirection: 0
+  destinationCrossingPoint: {fileID: 1617352030}
+  destinationExitDirection: {x: 0, y: 0, z: 0}
   stopPoint: {fileID: 1858161913}
   waypoints:
   - {fileID: 738876265}
@@ -28480,6 +28654,37 @@ MonoBehaviour:
   - {fileID: 955401897}
   - {fileID: 899059153}
   - {fileID: 359351074}
+--- !u!1 &1688338638
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1688338639}
+  m_Layer: 0
+  m_Name: ZC_West
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1688338639
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1688338638}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -10.23, y: 0, z: -3.07}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1521029960}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1688491255
 GameObject:
   m_ObjectHideFlags: 0

@@ -164,11 +164,9 @@ public class GameFlow : MonoBehaviour
 
     // Sesi gagal (misalnya tabrakan sudah mencapai batas): tampilkan ringkasan,
     // lalu setelah jeda pemain dikembalikan ke pos (mode jalan kaki).
-    private void SaatAdaTabrakan(CarAgent a, CarAgent b, float impact)
+private void SaatAdaTabrakan(CarAgent a, CarAgent b, float impact)
     {
-        if (!SimulasiBerjalan || tabrakanSesiIni) return;
-        tabrakanSesiIni = true;
-        StartCoroutine(TanganiTabrakan());
+        // Tabrakan individu hanya dihitung oleh SkorSimulasi; sesi berakhir saat batas tercapai.
     }
 
     IEnumerator TanganiTabrakan()

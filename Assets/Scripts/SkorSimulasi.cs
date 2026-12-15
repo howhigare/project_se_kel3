@@ -20,6 +20,8 @@ public class SkorSimulasi : MonoBehaviour
     [SerializeField] private float batasTunggu = 20f;
     [Tooltip("Sesi langsung berakhir (gagal) saat jumlah tabrakan mencapai angka ini. Isi 0 untuk mematikan.")]
     [SerializeField] private int batasTabrakan = 3;
+    [Tooltip("Jeda dalam detik setelah batas tabrakan tercapai sebelum pemain kembali ke pos awal.")]
+    [SerializeField, Min(0f)] private float jedaKembaliSetelahBatasTabrakan = 7f;
 
     [Header("Panel")]
     [Tooltip("Opsional. Empty yang menentukan letak papan skor (misalnya di pos polisi). " +
@@ -132,17 +134,16 @@ public class SkorSimulasi : MonoBehaviour
         CatatTunggu(car);
     }
 
-    private void SaatTabrakan(CarAgent a, CarAgent b, float kecepatan)
+private void SaatTabrakan(CarAgent a, CarAgent b, float kecepatan)
     {
         if (!merekam || a == null || b == null) return;
         int idA = a.GetInstanceID(), idB = b.GetInstanceID();
         long kunci = ((long)Mathf.Min(idA, idB) << 32) ^ (uint)Mathf.Max(idA, idB);
-        if (pasanganTabrakan.Add(kunci))
-        {
-            Tabrakan++;          // satu pasang mobil hanya dihitung sekali
-            if (batasTabrakan > 0 && Tabrakan >= batasTabrakan && GameFlow.Instance != null)
-                GameFlow.Instance.GagalSesi($"{Tabrakan} tabrakan");
-        }
+        if (!pasanganTabrakan.Add(kunci)) return;
+
+        Tabrakan++;
+        if (batasTabrakan > 0 && Tabrakan >= batasTabrakan && GameFlow.Instance != null)
+            GameFlow.Instance.GagalSesi($"Batas {batasTabrakan} tabrakan tercapai", jedaKembaliSetelahBatasTabrakan);
     }
 
     private void CatatTunggu(CarAgent car)

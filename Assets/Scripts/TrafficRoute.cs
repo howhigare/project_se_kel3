@@ -7,12 +7,30 @@ public class TrafficRoute : MonoBehaviour
     public TrafficDirection destinationDirection;
 
     [Header("Zebra Cross Stop Line")]
-    public Transform stopPoint;
+    
+    [Tooltip("Opsional. Garis zebra cross tujuan yang harus dilewati sebelum collider mobil dimatikan.")]
+    public Transform destinationCrossingPoint;
+    [Tooltip("Arah dari zebra cross tujuan ke luar jalan.")]
+    public Vector3 destinationExitDirection = Vector3.zero;
+public Transform stopPoint;
 
     [Header("Ordered Waypoints (Spawn -> Exit)")]
     public Transform[] waypoints;
 
-    public bool HasValidPath => waypoints != null && waypoints.Length >= 2;
+    
+    public Vector3 GetDestinationExitDirection()
+    {
+        if (destinationExitDirection.sqrMagnitude > 0.001f)
+            return destinationExitDirection.normalized;
+        if (waypoints != null && waypoints.Length >= 2 && waypoints[waypoints.Length - 1] != null && waypoints[waypoints.Length - 2] != null)
+        {
+            Vector3 direction = waypoints[waypoints.Length - 1].position - waypoints[waypoints.Length - 2].position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 0.001f) return direction.normalized;
+        }
+        return Vector3.zero;
+    }
+public bool HasValidPath => waypoints != null && waypoints.Length >= 2;
 
     private void OnDrawGizmos()
     {

@@ -46,7 +46,9 @@ public class CarAgent : MonoBehaviour
     Rigidbody body;
     float maxSpeed, currentSpeed;
     int currentWaypointIndex = 1;
-    bool committedPastCross, crashed, despawnNotified, menerobos;
+    
+    bool colliderDisabledAfterExit;
+bool committedPastCross, crashed, despawnNotified, menerobos;
     bool klaksonPertama, klaksonKedua;
     float waktuBerhentiPadaGaris, waktuTersangkut;
     Vector3 approachDirectionXZ;
@@ -78,7 +80,7 @@ public class CarAgent : MonoBehaviour
         PastikanAudio();
     }
     void OnEnable() { if (!ActiveCars.Contains(this)) ActiveCars.Add(this); }
-    void OnDisable() { ActiveCars.Remove(this); if (activeCrashA == this) activeCrashA = null; if (activeCrashB == this) activeCrashB = null; if (activeCrashA == null || activeCrashB == null) { activeCrashA = null; activeCrashB = null; crashPairLocked = false; } }
+    void OnDisable() { if (colliderDisabledAfterExit) SetCarCollidersEnabled(true); ActiveCars.Remove(this); if (activeCrashA == this) activeCrashA = null; if (activeCrashB == this) activeCrashB = null; if (activeCrashA == null || activeCrashB == null) { activeCrashA = null; activeCrashB = null; crashPairLocked = false; } }
 
     void PastikanAudio()
     {
@@ -102,6 +104,7 @@ public class CarAgent : MonoBehaviour
         maxSpeed = Mathf.Max(1f, speed + (speedJitter > 0f ? UnityEngine.Random.Range(-speedJitter, speedJitter) : 0f));
         currentSpeed = maxSpeed; onDespawnCallback = onDespawn; currentWaypointIndex = 1;
         committedPastCross = crashed = despawnNotified = menerobos = false;
+        colliderDisabledAfterExit = false;
         klaksonPertama = klaksonKedua = false; waktuBerhentiPadaGaris = WaktuTunggu = waktuTersangkut = 0f;
         mobilDiDepan = null; alasan = Alasan.Jalan; PastikanAudio(); PulihkanBendaDiabaikan();
         body = GetComponent<Rigidbody>();
@@ -112,7 +115,9 @@ public class CarAgent : MonoBehaviour
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.interpolation = RigidbodyInterpolation.Interpolate; body.velocity = Vector3.zero; body.angularVelocity = Vector3.zero;
         }
-        CalculateCarExtents();
+        
+        SetCarCollidersEnabled(true);
+CalculateCarExtents();
         approachDirectionXZ = transform.forward; approachDirectionXZ.y = 0f; approachDirectionXZ.Normalize();
         if (route != null && route.stopPoint != null && route.waypoints != null && route.waypoints.Length > 0)
         {
@@ -135,7 +140,9 @@ public class CarAgent : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (crashed || route == null || !route.HasValidPath) return;
+        
+        if (!crashed && route != null && route.HasValidPath) UpdateDestinationCrossingColliderState();
+if (crashed || route == null || !route.HasValidPath) return;
         if (crashPairLocked)
         {
             float brakeRate = Mathf.Max(deceleration * 3.5f, emergencyBrakeDeceleration);
@@ -178,8 +185,27 @@ public class CarAgent : MonoBehaviour
         else transform.SetPositionAndRotation(transform.position + forward * currentSpeed * Time.fixedDeltaTime, rotation);
     }
 
-    float SpeedToStopWithin(float distance) => distance <= 0f ? 0f : Mathf.Sqrt(2f * deceleration * distance);
-    float ComputeAllowedSpeed()
+        Vector3 ArahPerjalanan()
+    {
+        if (route != null && route.waypoints != null && currentWaypointIndex < route.waypoints.Length && route.waypoints[currentWaypointIndex] != null)
+        {
+            Vector3 d = route.waypoints[currentWaypointIndex].position - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.001f) return d.normalized;
+        }
+        Vector3 f = transform.forward;
+        f.y = 0f;
+        return f.sqrMagnitude > 0.001f ? f.normalized : Vector3.forward;
+    }
+
+    bool SatuArusDengan(CarAgent other)
+    {
+        if (other == null || route == null || other.route == null) return false;
+        return route.destinationDirection == other.route.destinationDirection && Vector3.Dot(ArahPerjalanan(), other.ArahPerjalanan()) > 0.45f;
+    }
+
+float SpeedToStopWithin(float distance) => distance <= 0f ? 0f : Mathf.Sqrt(2f * deceleration * distance);
+float ComputeAllowedSpeed()
     {
         alasan = Alasan.Jalan; mobilDiDepan = null; if (committedPastCross) return maxSpeed; float target = maxSpeed;
         if (crashPairLocked) return 0f;
@@ -192,18 +218,66 @@ public class CarAgent : MonoBehaviour
             bool notAllowed = !signalController.IsDirectionAllowed(route.originDirection); bool occupied = bantuanCelahAman && AdaMobilArahLainDiPersimpangan();
             if (notAllowed || occupied) { target = Mathf.Min(target, SpeedToStopWithin(bumperGap)); alasan = notAllowed ? Alasan.MenungguIzin : Alasan.MenungguPersimpangan; }
         }
-        Vector3 fwd = transform.forward; fwd.y = 0f; if (fwd.sqrMagnitude > 0.0001f) fwd.Normalize(); Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+
+        // Follow the route tangent rather than the car's rotating body heading. Extend the
+        // detection range to cover braking distance so newly merged cars are seen early.
+        Vector3 fwd = ArahPerjalanan();
+        if (fwd.sqrMagnitude < 0.001f) fwd = transform.forward;
+        fwd.y = 0f; fwd.Normalize();
+        Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
         foreach (CarAgent other in ActiveCars)
         {
-            if (other == null || other == this || other.crashed) continue;
-            Vector3 otherFwd = other.transform.forward; otherFwd.y = 0f; if (otherFwd.sqrMagnitude > 0.0001f) otherFwd.Normalize();
-            if (Vector3.Dot(fwd, otherFwd) < 0.3f) continue;
-            Vector3 toOther = other.transform.position - transform.position; toOther.y = 0f; float ahead = Vector3.Dot(toOther, fwd); if (ahead <= 0f || Mathf.Abs(Vector3.Dot(toOther, right)) > laneCheckHalfWidth) continue;
-            float gap = ahead - FrontExtent - other.BackExtent; float limit = SpeedToStopWithin(gap - minFollowGap); if (limit < target) { target = limit; alasan = Alasan.Antre; mobilDiDepan = other; jarakMobilDiDepan = gap; }
+            if (other == null || other == this || other.crashed || other.route == null) continue;
+            Vector3 otherFwd = other.ArahPerjalanan();
+            otherFwd.y = 0f;
+            if (otherFwd.sqrMagnitude < 0.001f) continue;
+            otherFwd.Normalize();
+            // Same destination lane and compatible travel direction, including cars merging
+            // from different origins onto the same final lane.
+            bool sameFlow = route.destinationDirection == other.route.destinationDirection && Vector3.Dot(fwd, otherFwd) > 0.25f;
+            if (!sameFlow && Vector3.Dot(fwd, otherFwd) < 0.55f) continue;
+            Vector3 toOther = other.transform.position - transform.position; toOther.y = 0f;
+            float ahead = Vector3.Dot(toOther, fwd);
+            if (ahead <= 0f) continue;
+            float lateral = Mathf.Abs(Vector3.Dot(toOther, right));
+            float lateralLimit = sameFlow ? laneCheckHalfWidth * 1.75f : laneCheckHalfWidth;
+            if (lateral > lateralLimit) continue;
+            float gap = ahead - FrontExtent - other.BackExtent;
+            // Keep a time headway as well as a minimum spatial gap; account for closing speed.
+            float closingSpeed = Mathf.Max(0f, currentSpeed - other.KecepatanNyata);
+            float safetyGap = minFollowGap + currentSpeed * 0.8f + closingSpeed * 0.6f;
+            float limit = SpeedToStopWithin(gap - safetyGap);
+            if (limit < target) { target = limit; alasan = Alasan.Antre; mobilDiDepan = other; jarakMobilDiDepan = gap; }
         }
         return target;
     }
-    bool DiDalamPersimpangan()
+    
+    void SetCarCollidersEnabled(bool enabled)
+    {
+        if (colliderSendiri == null) return;
+        foreach (Collider c in colliderSendiri)
+            if (c != null && !c.isTrigger) c.enabled = enabled;
+    }
+
+    void UpdateDestinationCrossingColliderState()
+    {
+        if (colliderDisabledAfterExit || route == null || !route.HasValidPath || route.destinationCrossingPoint == null || currentWaypointIndex < route.waypoints.Length - 1)
+            return;
+        Vector3 exitDirection = route.GetDestinationExitDirection();
+        if (exitDirection.sqrMagnitude < 0.001f) return;
+        Vector3 fromCrossing = transform.position - route.destinationCrossingPoint.position;
+        fromCrossing.y = 0f;
+        float crossingPlaneDistance = Vector3.Dot(fromCrossing, exitDirection);
+        float rearClearance = crossingPlaneDistance - BackExtent;
+        float crossingHalfWidth = Mathf.Max(BackExtent, laneCheckHalfWidth);
+        bool clearedCrossing = rearClearance > 0f && Mathf.Abs(crossingPlaneDistance) <= crossingHalfWidth + BackExtent;
+        if (clearedCrossing)
+        {
+            SetCarCollidersEnabled(false);
+            colliderDisabledAfterExit = true;
+        }
+    }
+bool DiDalamPersimpangan()
     {
         if (signalController == null || signalController.PusatPersimpangan == null) return true;
         Vector3 d = transform.position - signalController.PusatPersimpangan.position;
@@ -218,18 +292,28 @@ public class CarAgent : MonoBehaviour
     }
     void AbaikanBenda(Collider benda) { if (benda == null || bendaDiabaikan.Contains(benda)) return; foreach (var c in colliderSendiri) if (c != null && !c.isTrigger) Physics.IgnoreCollision(c, benda, true); bendaDiabaikan.Add(benda); }
     void PulihkanBendaDiabaikan() { foreach (var benda in bendaDiabaikan) if (benda != null) foreach (var c in colliderSendiri) if (c != null && !c.isTrigger) Physics.IgnoreCollision(c, benda, false); bendaDiabaikan.Clear(); }
-    void OnCollisionStay(Collision collision) { if (!crashed && collision != null && (crashPairLocked || collision.gameObject.GetComponentInParent<CarAgent>() == null)) AbaikanBenda(collision.collider); }
-    void OnCollisionEnter(Collision collision)
+    void OnCollisionStay(Collision collision)
     {
-                if (collision == null || collision.collider == null || crashed) return;
+        if (crashed || collision == null) return;
+        CarAgent other = collision.gameObject.GetComponentInParent<CarAgent>();
+        if (crashPairLocked || other == null) { AbaikanBenda(collision.collider); return; }
+        if (other != this && SatuArusDengan(other) &&
+            Vector3.Dot(ArahPerjalanan(), other.ArahPerjalanan()) > 0.25f &&
+            !DiDalamPersimpangan() && !other.DiDalamPersimpangan())
+            AbaikanBenda(collision.collider);
+    }
+void OnCollisionEnter(Collision collision)
+    {
+        if (collision == null || collision.collider == null || crashed) return;
         if (crashPairLocked) { AbaikanBenda(collision.collider); return; }
         kontakTerakhir = collision.collider.name;
         CarAgent other = collision.gameObject.GetComponentInParent<CarAgent>();
         if (other == null || other == this || other.crashed) { if (other == null) AbaikanBenda(collision.collider); return; }
-        Vector3 fwdA = transform.forward; fwdA.y = 0f;
-        Vector3 fwdB = other.transform.forward; fwdB.y = 0f;
-        bool searah = fwdA.sqrMagnitude > 0.001f && fwdB.sqrMagnitude > 0.001f && Vector3.Dot(fwdA.normalized, fwdB.normalized) > 0.5f;
-        if (searah && !DiDalamPersimpangan() && !other.DiDalamPersimpangan())
+        bool searah = SatuArusDengan(other);
+        // Treat contact in a shared outbound flow as non-crash, including the merge tail
+        // just outside the nominal intersection radius. Followers should already brake.
+        if (searah && Vector3.Dot(ArahPerjalanan(), other.ArahPerjalanan()) > 0.25f &&
+            !DiDalamPersimpangan() && !other.DiDalamPersimpangan())
         {
             AbaikanBenda(collision.collider);
             return;
