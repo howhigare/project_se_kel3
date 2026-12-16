@@ -42,9 +42,11 @@ public sealed class TrafficStationPanel : MonoBehaviour
         surface.anchorMax = Vector2.one;
         normalPanels = surface.gameObject;
 
-        var gameOver = Box(canvasRect, "Game Over", 0, 0, 300, 110, Purple);
-        Label(gameOver, "GAME OVER", 0, 17, 280, 40, 28, true);
-        Label(gameOver, "Kembali ke pos…", 0, -23, 280, 25, 16);
+        var gameOver = Box(canvasRect, "Game Over", 0, 0, 300, 150, Purple);
+        Label(gameOver, "Simulasi Berakhir", 0, 43, 280, 40, 28, true);
+        var kembali = ButtonAt(gameOver, "Kembali", 0, -2, 146, 42, 20);
+        kembali.onClick.AddListener(() => GameFlow.Instance?.KembaliSetelahGameOver());
+        Label(gameOver, "Tekan \"Enter\" untuk kembali ke pos awal", 0, -45, 280, 24, 13);
         gameOverPanel = gameOver.gameObject;
         gameOverPanel.SetActive(false);
         var status = Box(surface,"Status jalur",0,0,314,110,Purple);

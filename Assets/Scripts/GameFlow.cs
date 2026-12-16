@@ -109,7 +109,13 @@ public class GameFlow : MonoBehaviour
             }
         }
 
-        if (sedangPindah || GameOverAktif) return;
+        if (sedangPindah) return;
+        if (GameOverAktif)
+        {
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                KembaliSetelahGameOver();
+            return;
+        }
 
         if (ModeSekarang == Mode.Jelajah && Input.GetKeyDown(tombolTeleport))
         {
@@ -201,6 +207,19 @@ private void SaatAdaTabrakan(CarAgent a, CarAgent b, float impact)
 
         GagalSesi(alasan, jeda);
         GameOverAktif = true;
+    }
+
+    public void KembaliSetelahGameOver()
+    {
+        if (!GameOverAktif || sedangPindah || ModeSekarang != Mode.Atur) return;
+
+        if (kembaliPosRoutine != null)
+        {
+            StopCoroutine(kembaliPosRoutine);
+            kembaliPosRoutine = null;
+        }
+
+        StartCoroutine(Pindah(Mode.Jelajah));
     }
 
     IEnumerator KembaliKePosSetelahJeda(float jeda)
