@@ -280,7 +280,7 @@ public class PenerimaIsyarat : MonoBehaviour
     // ---- Tampilan status sederhana (bisa dimatikan dengan F1) ----
     private void OnGUI()
     {
-        if (!tampilkanStatus) return;
+        if (!tampilkanStatus || GameFlow.Instance?.GameOverAktif == true) return;
 
         if (gayaStatus == null)
         {

@@ -174,7 +174,7 @@ public class CrashFeedbackManager : MonoBehaviour
 
     private void OnGUI()
     {
-        if (flashAlpha <= 0f) return;
+        if (flashAlpha <= 0f || GameFlow.Instance?.GameOverAktif == true) return;
         if (flashStyle == null)
         {
             var tex = new Texture2D(1, 1);

@@ -143,7 +143,7 @@ private void SaatTabrakan(CarAgent a, CarAgent b, float kecepatan)
 
         Tabrakan++;
         if (batasTabrakan > 0 && Tabrakan >= batasTabrakan && GameFlow.Instance != null)
-            GameFlow.Instance.GagalSesi($"Batas {batasTabrakan} tabrakan tercapai", jedaKembaliSetelahBatasTabrakan);
+            GameFlow.Instance.GagalKarenaBatasTabrakan($"Batas {batasTabrakan} tabrakan tercapai", jedaKembaliSetelahBatasTabrakan);
     }
 
     private void CatatTunggu(CarAgent car)
@@ -176,6 +176,12 @@ private void SaatTabrakan(CarAgent a, CarAgent b, float kecepatan)
             $"Tabrakan           {Tabrakan}" + (batasTabrakan > 0 ? $" / {batasTabrakan}" : "") + "\n" +
             $"Menunggu > {batasTunggu:0} dtk   {MenungguLama}\n\n" +
             "F: selesai";
+    }
+
+    private void LateUpdate()
+    {
+        if (canvas != null)
+            canvas.enabled = GameFlow.Instance?.GameOverAktif != true;
     }
 
     private void TampilkanSambutan()

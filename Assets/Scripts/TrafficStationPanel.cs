@@ -11,6 +11,8 @@ public sealed class TrafficStationPanel : MonoBehaviour
     private readonly Text[] states = new Text[3];
     private readonly Image[] choices = new Image[5];
     private Canvas hud;
+    private GameObject normalPanels;
+    private GameObject gameOverPanel;
     private CanvasGroup prompt;
     private AudioSource audioSource;
     private AudioClip click;
@@ -34,7 +36,17 @@ public sealed class TrafficStationPanel : MonoBehaviour
         scaler.matchWidthOrHeight = 0;
         if (!FindObjectOfType<EventSystem>())
             new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-        var surface = (RectTransform)root.transform;
+        var canvasRect = (RectTransform)root.transform;
+        var surface = Element(canvasRect, "Panel simulasi", 0, 0, 0, 0);
+        surface.anchorMin = Vector2.zero;
+        surface.anchorMax = Vector2.one;
+        normalPanels = surface.gameObject;
+
+        var gameOver = Box(canvasRect, "Game Over", 0, 0, 300, 110, Purple);
+        Label(gameOver, "GAME OVER", 0, 17, 280, 40, 28, true);
+        Label(gameOver, "Kembali ke pos…", 0, -23, 280, 25, 16);
+        gameOverPanel = gameOver.gameObject;
+        gameOverPanel.SetActive(false);
         var status = Box(surface,"Status jalur",0,0,314,110,Purple);
         Anchor(status, new Vector2(0.5f, 1f), 0f, -8f);
         status.localScale = Vector3.one * 0.74f;
@@ -95,8 +107,11 @@ public sealed class TrafficStationPanel : MonoBehaviour
     private void LateUpdate()
     {
         var flow = GameFlow.Instance;
-        hud.enabled = !flow || flow.BolehIsyarat;
-        if (!hud.enabled)
+        bool gameOver = flow && flow.GameOverAktif;
+        gameOverPanel.SetActive(gameOver);
+        normalPanels.SetActive(!gameOver);
+        hud.enabled = gameOver || !flow || flow.BolehIsyarat;
+        if (gameOver || !hud.enabled)
         {
             if (flow && !flow.SimulasiBerjalan)
             {

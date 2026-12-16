@@ -18,7 +18,9 @@ public class GameFlow : MonoBehaviour
     public Mode ModeSekarang { get; private set; } = Mode.Jelajah;
 
     // Dicek oleh TrafficSignalController dan penerima isyarat
-    public bool BolehIsyarat => ModeSekarang == Mode.Atur && !sedangPindah;
+    public bool BolehIsyarat => ModeSekarang == Mode.Atur && !sedangPindah && !GameOverAktif;
+
+    public bool GameOverAktif { get; private set; }
 
     // Dicek oleh CarSpawner
     public bool SimulasiBerjalan { get; private set; }
@@ -107,7 +109,7 @@ public class GameFlow : MonoBehaviour
             }
         }
 
-        if (sedangPindah) return;
+        if (sedangPindah || GameOverAktif) return;
 
         if (ModeSekarang == Mode.Jelajah && Input.GetKeyDown(tombolTeleport))
         {
@@ -133,7 +135,7 @@ public class GameFlow : MonoBehaviour
     // Bisa dipanggil dari OnClick tombol Mulai di panel. Juga dipakai untuk mengulang sesi.
     public void MulaiSimulasi()
     {
-        if (ModeSekarang != Mode.Atur || sedangPindah || SimulasiBerjalan) return;
+        if (ModeSekarang != Mode.Atur || sedangPindah || SimulasiBerjalan || GameOverAktif) return;
 
         Time.timeScale = 1f;
         AlasanSelesai = "";
@@ -193,6 +195,14 @@ private void SaatAdaTabrakan(CarAgent a, CarAgent b, float impact)
         kembaliPosRoutine = StartCoroutine(KembaliKePosSetelahJeda(jeda));
     }
 
+    public void GagalKarenaBatasTabrakan(string alasan, float jeda)
+    {
+        if (!SimulasiBerjalan) return;
+
+        GagalSesi(alasan, jeda);
+        GameOverAktif = true;
+    }
+
     IEnumerator KembaliKePosSetelahJeda(float jeda)
     {
         yield return new WaitForSecondsRealtime(jeda);
@@ -239,6 +249,7 @@ private void SaatAdaTabrakan(CarAgent a, CarAgent b, float impact)
         {
             AkhiriSesi(false);
             SesiSelesai = false;
+            GameOverAktif = false;
             CarAgent.HapusSemua();
             FindObjectOfType<CrashFeedbackManager>()?.HentikanSirene();
 

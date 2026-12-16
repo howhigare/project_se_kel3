@@ -228,7 +228,7 @@ public class PanelKinerja : MonoBehaviour
 
     void OnGUI()
     {
-        if (!tampilkanPanel) return;
+        if (!tampilkanPanel || GameFlow.Instance?.GameOverAktif == true) return;
 
         bool msAman = FrameTimeMs <= AnggaranMs;
         float p = PersenAnggaran;
