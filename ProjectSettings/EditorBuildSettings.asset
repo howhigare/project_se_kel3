@@ -4,5 +4,8 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Scenes/LaluLintas.unity
+    guid: b1438fbfd6c36694cb1cde32f6694126
   m_configObjects: {}
